@@ -2358,8 +2358,9 @@ Network traffic can also occur when:
   session. The app window sends a WebRTC offer to it, and it opens a realtime voice session with OpenAI
   through the user's own Codex sign-in: the agent's own Codex account for an agent on Codex, else the
   default Codex sign-in. The microphone audio then goes from this computer to OpenAI, and the spoken
-  reply comes back, until the pane closes. OpenAI gets the voice instructions, the agent's name and the
-  names of the languages that the user speaks: the dictation language and the preferred languages in
+  reply comes back, until the pane closes. OpenAI gets the voice instructions, the agent's name, the
+  start of the agent's instruction file (up to 4,000 characters, with known key formats and saved secrets
+  masked) and the names of the languages that the user speaks: the dictation language and the preferred languages in
   **Settings → Voice**, or the languages of the app and the system if they are not only English. OpenBot does not send the chat
   history to the voice. The voice can answer simple questions directly. These exchanges do not appear in
   the chat. For work or questions about the user's chat or files, the voice sends the request to the
