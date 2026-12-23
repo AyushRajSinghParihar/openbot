@@ -146,6 +146,7 @@ function failureNotice(
   { phase, progress, notice }: Pick<MeetTranscript<unknown>, "phase" | "progress" | "notice">,
   text: string,
 ) {
+  if (sourceTextValues(text, "status.agent.meetGuestBlocked")) return sourceText("status.agent.meetRefused");
   if (text !== sourceText("status.agent.meetFailed")) return text;
   if (isMeetFailureReason(notice)) return notice;
   if (phase !== "joining") return text;

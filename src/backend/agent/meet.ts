@@ -121,6 +121,7 @@ export function isMeetRetryMessage(input: SendMessageInput) {
 }
 
 class MeetDeclined extends Schema.TaggedError<MeetDeclined>()("MeetDeclined", {}) {}
+class MeetGuestBlocked extends Schema.TaggedError<MeetGuestBlocked>()("MeetGuestBlocked", {}) {}
 class MeetFormTimeout extends Schema.TaggedError<MeetFormTimeout>()("MeetFormTimeout", {}) {}
 class MeetRequestTimeout extends Schema.TaggedError<MeetRequestTimeout>()("MeetRequestTimeout", {}) {}
 class MeetAdmitTimeout extends Schema.TaggedError<MeetAdmitTimeout>()("MeetAdmitTimeout", {}) {}
@@ -139,6 +140,7 @@ function finalStatus(cause: Cause.Cause<unknown> | undefined, guest: string) {
   if (!cause || Cause.hasInterruptsOnly(cause)) return sourceText("status.agent.meetEnded");
   const error = Option.getOrUndefined(Cause.findErrorOption(cause));
   if (error instanceof MeetDeclined) return sourceText("status.agent.meetDeclined");
+  if (error instanceof MeetGuestBlocked) return sourceText("status.agent.meetGuestBlocked", { guest });
   if (error instanceof MeetFormTimeout) return sourceText("status.agent.meetFormTimeout");
   if (error instanceof MeetRequestTimeout) return sourceText("status.agent.meetRequestTimeout", { guest });
   if (error instanceof MeetAdmitTimeout) return sourceText("status.agent.meetAdmitTimeout", { guest });
@@ -240,12 +242,15 @@ const waitForPage = Effect.fn("Meet.waitForPage")(function* (
   code: string,
   accept: (state: unknown) => boolean = (state) => state === true,
 ) {
-  const check = `[...document.querySelectorAll('h1,h2,[role="heading"]')].some(heading =>
-    heading.clientHeight && /you can['’]t join (?:this )?(?:video call|meeting)|request to join was denied|you were denied entry/i.test(heading.innerText)
-  ) ? "declined" : (${code})`;
+  const hasHeading = (text: RegExp) =>
+    `[...document.querySelectorAll('h1,h2,[role="heading"]')].some(heading => heading.clientHeight && ${text}.test(heading.innerText))`;
+  const check = `${hasHeading(/request to join was denied|you were denied entry/i)} ? "declined"
+    : ${hasHeading(/you can['’]t join (?:this )?(?:video call|meeting)/i)} ? "blocked"
+    : (${code})`;
   for (;;) {
     const state = yield* evaluate(page, path, check);
     if (state === "declined") return yield* new MeetDeclined();
+    if (state === "blocked") return yield* new MeetGuestBlocked();
     if (accept(state)) return state;
     yield* Effect.sleep(250);
   }
@@ -771,6 +776,7 @@ export class AgentMeet {
           if (asked === "waiting") {
             yield* progress(sourceText("status.agent.meetStepAdmit", { guest }));
             yield* waitForPage(page, path, admission, admitted).pipe(
+              Effect.catchTag("MeetGuestBlocked", () => Effect.fail(new MeetDeclined())),
               Effect.timeoutOrElse({ duration: 180000, orElse: () => admitLimit(page, path) }),
             );
           }
