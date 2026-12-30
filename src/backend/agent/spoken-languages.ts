@@ -1,3 +1,5 @@
+import { TRADITIONAL_CHINESE } from "@openbot/contracts/team-protocol/gemini-live-voice-v1";
+
 const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
 
 const GOOGLE_LANGUAGE_TAGS = new Map(
@@ -10,7 +12,7 @@ const GOOGLE_LANGUAGE_TAGS = new Map(
   )
     .split(" ")
     .map((tag) => [tag.split("-")[0], tag]),
-);
+).set(TRADITIONAL_CHINESE, TRADITIONAL_CHINESE);
 const GOOGLE_LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   iw: "he",
   jw: "jv",

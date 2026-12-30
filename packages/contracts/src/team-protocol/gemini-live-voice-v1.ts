@@ -12,10 +12,11 @@ import {
   oneOf,
   string,
 } from "./admin-wire";
-import { isLiveVoiceLanguages, liveVoiceLanguageCodes } from "./live-voice-v1";
+import { isLiveVoiceLanguages, LIVE_VOICE_LANGUAGES_LIMIT } from "./live-voice-v1";
 
 export const GEMINI_LIVE_VOICE_CAPABILITY = "gemini-live-voice-v1";
-export const GEMINI_LIVE_VOICE_LANGUAGES_CAPABILITY = "gemini-live-voice-languages-v1";
+export const GEMINI_LIVE_VOICE_EARLY_ANSWERS_CAPABILITY = "gemini-live-voice-early-answers-v1";
+export const TRADITIONAL_CHINESE = "zh-Hant";
 
 export const GEMINI_LIVE_VOICE_ROUTES = {
   status: "/v1/gemini-live-voice/status",
@@ -71,13 +72,21 @@ const line: AdminDecoder = fields({
   text: string(GEMINI_LIVE_VOICE_LIMITS.heardLine),
 });
 const status = fields({ available: boolean });
+const languageCodes = list(string(TRADITIONAL_CHINESE.length), LIVE_VOICE_LANGUAGES_LIMIT);
+
+function isGeminiLiveLanguages(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    isLiveVoiceLanguages(value.map((language) => (language === TRADITIONAL_CHINESE ? "zh" : language)))
+  );
+}
 
 export const GEMINI_LIVE_VOICE_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   [GEMINI_LIVE_VOICE_ROUTES.status, adminRoute(empty, status)],
   [
     GEMINI_LIVE_VOICE_ROUTES.start,
     adminRoute(
-      fields({ agentId: identifier }, { taskId: identifier, languages: liveVoiceLanguageCodes }),
+      fields({ agentId: identifier }, { taskId: identifier, languages: languageCodes }),
       fields({
         sessionId: identifier,
         token: string(GEMINI_LIVE_VOICE_LIMITS.token),
@@ -111,7 +120,7 @@ export function decodeGeminiLiveVoiceStart(value: unknown): GeminiLiveVoiceStart
     !isDynamicRecord(value) ||
     !isIdentifier(value.agentId) ||
     (value.taskId !== undefined && !isIdentifier(value.taskId)) ||
-    (value.languages !== undefined && !isLiveVoiceLanguages(value.languages))
+    (value.languages !== undefined && !isGeminiLiveLanguages(value.languages))
   )
     throw new Error("Invalid Gemini live voice start.");
   return {
@@ -177,6 +186,7 @@ export type GeminiLiveVoiceEvent =
       callId: string;
       success: boolean;
       text: string;
+      more?: boolean;
     }
   | { type: typeof GEMINI_LIVE_VOICE_EVENT; kind: "ended"; sessionId: string; error: string | null };
 
@@ -185,10 +195,15 @@ export function geminiLiveVoiceEvent(value: unknown): GeminiLiveVoiceEvent | nul
   const { kind, sessionId } = value;
   if (!isIdentifier(sessionId)) throw new Error("Invalid Gemini live voice event.");
   if (kind === "answer") {
-    const { callId, success, text } = value;
-    if (!isIdentifier(callId) || typeof success !== "boolean" || !isText(text, GEMINI_LIVE_VOICE_LIMITS.answer))
+    const { callId, success, text, more } = value;
+    if (
+      !isIdentifier(callId) ||
+      typeof success !== "boolean" ||
+      !isText(text, GEMINI_LIVE_VOICE_LIMITS.answer) ||
+      (more !== undefined && typeof more !== "boolean")
+    )
       throw new Error("Invalid Gemini live voice event.");
-    return { type: GEMINI_LIVE_VOICE_EVENT, kind, sessionId, callId, success, text };
+    return { type: GEMINI_LIVE_VOICE_EVENT, kind, sessionId, callId, success, text, ...(more ? { more } : {}) };
   }
   if (kind === "ended") {
     const { error } = value;
