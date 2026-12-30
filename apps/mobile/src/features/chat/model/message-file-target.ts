@@ -36,7 +36,7 @@ export interface OpenMessageFile {
   image: (href: string) => (() => void) | null;
 }
 
-export type OpenFileTarget = (
+type OpenFileTarget = (
   target: MessageFileTarget,
   written: MessageFileTarget | null,
   attachment?: AttachmentSummary,
