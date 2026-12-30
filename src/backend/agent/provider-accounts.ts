@@ -455,7 +455,7 @@ export class ProviderAccounts {
             },
             methodId: command.methodId,
             timeoutMs: command.timeoutMs,
-            refusal: command.refusal,
+            signInLog: command.signInLog,
             folder: command.folder,
             ...(added ? {} : { logout: true }),
             privateTemp: this.#host.signInTemp(provider),

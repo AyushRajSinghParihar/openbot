@@ -2656,13 +2656,18 @@ its local page without `useWebSocket=false`, so that tab is black, and OpenBot c
 address. 1.6.2 keeps the parameter, and that tab then shows the welcome page after a failure. A good
 sign-in still completes. When the setup fails, only the first tab shows the reason, and
 the CLI holds the `authenticate` answer for 300 s, then says only "Sign-in timed out" (#36017). So
-during a sign-in OpenBot reads the log files that this sign-in creates (`antigravitySignInRefusal`)
-and acts on the last `[auth-login] attempt=N done` line with `outcome=error`. `failure_kind` gives a
+during a sign-in OpenBot reads the log files that this sign-in creates (`antigravitySignInLog`)
+and acts on the last `[auth-login] attempt=N done` line with `outcome=error` or `outcome=success`. `failure_kind` gives a
 refused (`ineligible`, `tos_violation`) or unverified account. For another failure, `error_stage` must be a step after the Google
 login (`token_exchange`, `user_status`, `load_code_assist`, `onboard_user` or `validate`); `error_kind=net_error`
 or `deadline_exceeded` (Google does not answer, seen with 1.5.32, 1.6.1 and 1.6.4) gives the network text. The CLI does not try such a step again. Back in the browser writes
 `outcome=canceled`, and Cancel at Google writes `error_stage=callback`: both keep the sign-in open,
 as does a line that OpenBot does not know. No log text reaches the user.
+
+`outcome=success` means that the token file is saved. The CLI then reads the experiments list before it answers
+`authenticate`, and holds the answer when Google does not answer `loadCodeAssist`, `fetchAvailableModels` or
+`listExperiments` (checked with 1.5.30, 1.6.1, 1.6.3 and 1.6.6, #29998). So 15 s after OpenBot reads that line, it stops
+the sign-in process and continues as after a good answer: the normal account check then decides the state.
 
 When Google refuses a new added account (`geminiRefusedSignIn`), its row stays, signed out, with the reason
 (#30377). OpenBot empties the account's folder, so no saved sign-in is left. A later account check keeps the

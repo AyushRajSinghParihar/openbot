@@ -269,6 +269,7 @@ interface Report {
     removed: { key: string | null; rows: number };
   };
   refusedNewAccount?: RefusedNewAccount;
+  savedSignInWithoutAnswer?: SavedSignInWithoutAnswer;
   updateWithoutModels?: Record<string, UpdateWithoutModels>;
   shortGoogleFailure?: ShortFailure;
 }
@@ -645,6 +646,12 @@ async function joinsAfterSignIn(name: string, changesEnvironment: boolean): Prom
   }
 }
 
+interface SavedSignInWithoutAnswer {
+  error: string | null;
+  state: string | undefined;
+  tokenKept: boolean;
+}
+
 interface ShortFailure {
   ownAfterRestart: string | null;
   updateError: string | null;
@@ -721,8 +728,10 @@ async function openPage(url: string): Promise<void> {
   await writeFile(approve, "");
 }
 
+const SIGN_IN_LOG_START = "I1213 17:00:00.000000 1 auth.go:1] [auth-login] attempt=1 done auth_method=consumer";
+
 function signInLogLine(fields: string): string {
-  return `I1213 17:00:00.000000 1 auth.go:1] [auth-login] attempt=1 done auth_method=consumer ${fields} outcome=error`;
+  return `${SIGN_IN_LOG_START} ${fields} outcome=error`;
 }
 
 async function refusedAfterAppRestart(name: string): Promise<RefusedAfterAppRestart> {
@@ -898,6 +907,28 @@ async function refusedNewAccount(): Promise<RefusedNewAccount> {
   } finally {
     Date.now = realNow;
     await rm(withoutModels, { force: true });
+    await rm(signInLog, { force: true });
+    await rm(approve, { force: true });
+    await stop(gemini);
+  }
+}
+
+async function savedSignInWithoutAnswer(): Promise<SavedSignInWithoutAnswer> {
+  const { accounts } = await geminiFolders("no-answer", { versions: [], log: "", addedAccount: false });
+  const gemini = createRuntime(await cli("1.6.2"), accounts, null);
+  try {
+    await runCauseEffect(gemini.ensureProvider("antigravity"));
+    await writeFile(signInLog, `${SIGN_IN_LOG_START} last_step=validated outcome=success`);
+    const error = failureText(
+      await Effect.runPromiseExit(gemini.signInProviderAccountOnHost("antigravity", null, openPage)),
+    );
+    const [account] = accounts.list("antigravity");
+    return {
+      error,
+      state: accountRows(gemini)?.[1]?.state,
+      tokenKept: account !== undefined && existsSync(join(accounts.home(account), "antigravity-acp", TOKEN_FILE)),
+    };
+  } finally {
     await rm(signInLog, { force: true });
     await rm(approve, { force: true });
     await stop(gemini);
@@ -1445,6 +1476,13 @@ try {
   assert.deepEqual(report.keyAccount.removed, { key: null, rows: 1 });
   await stop(runtime);
   runtime = undefined;
+
+  report.savedSignInWithoutAnswer = await savedSignInWithoutAnswer();
+  assert.deepEqual(
+    report.savedSignInWithoutAnswer,
+    { error: null, state: "connected", tokenKept: true },
+    "a saved Google sign-in connects when the CLI does not answer",
+  );
 
   report.refusedNewAccount = await refusedNewAccount();
   const refusedSignIn = {
