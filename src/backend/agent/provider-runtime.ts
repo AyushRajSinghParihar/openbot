@@ -627,11 +627,11 @@ export class ProviderRuntime implements ProviderPort {
   readonly #configRevisions = new WeakMap<AgentClient, number>();
   readonly #codexMcpKeys = new WeakMap<AgentClient, Map<string, string>>();
   readonly #cli = new Map<AgentProvider, AgentCliInfo>();
-  readonly #cliSources = new Map<AgentProvider, Pick<AgentCliInfo, "source" | "incomplete">>();
+  readonly #cliSources = new Map<AgentProvider, Pick<AgentCliInfo, "source" | "incomplete" | "fullVersion">>();
   readonly #wakeClis = new Map<AgentProvider, WakeCli>();
   readonly #passedOverClis = new Map<
     AgentProvider,
-    { source: AgentCliInfo["source"]; version: string; incomplete?: boolean }
+    { source: AgentCliInfo["source"]; version: string; fullVersion?: string; incomplete?: boolean }
   >();
   readonly #accounts = new Map<AgentProvider, AccountReadResult["account"]>();
   readonly #providerStarts = new Map<AgentProvider, Deferred.Deferred<void, ProviderOperationFailed>>();
@@ -1064,7 +1064,10 @@ export class ProviderRuntime implements ProviderPort {
             : {}),
           ...(source ? { cliSource: source } : {}),
           ...(source === "system" && resolved?.incomplete ? { cliIncomplete: true } : {}),
-          ...(passedOver && source && passedOver.source !== source ? { otherCliVersion: passedOver.version } : {}),
+          ...(resolved?.fullVersion ? { fullVersion: resolved.fullVersion } : {}),
+          ...(passedOver && source && passedOver.source !== source
+            ? { otherCliVersion: passedOver.fullVersion ?? passedOver.version }
+            : {}),
           ...(lastError ? { lastError: lastError.message, lastErrorAt: lastError.at } : {}),
           ...(row.id === "antigravity" && this.#credentials.apiKey("antigravity") ? { apiKeyInUse: true } : {}),
           ...(row.id === "codex" && this.#accounts.get("codex")?.type === "apiKey" ? { apiKeyInUse: true } : {}),
