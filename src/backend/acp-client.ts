@@ -5831,9 +5831,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (update.sessionUpdate !== "agent_message_chunk" && update.sessionUpdate !== "agent_thought_chunk") return;
     const text = update.content.type === "text" ? update.content.text.trim() : "";
     if (!steers.ended || !text) return;
-    const messageId = update.sessionUpdate === "agent_message_chunk" ? contentMessageId(update) : null;
-    const newMessage = messageId !== null && turn.textMessageId !== null && messageId !== turn.textMessageId;
-    if (lateText && !newMessage) return;
+    const messageId = contentMessageId(update);
+    if (messageId !== null && turn.textMessageId !== null) {
+      if (messageId === turn.textMessageId) return;
+    } else if (lateText) return;
     turn.steersAfterResponse = null;
     if (turn.text.trim()) this.#closeReplyBeforeSteer(thread, turn);
     this.#markEmptyNote(turn);

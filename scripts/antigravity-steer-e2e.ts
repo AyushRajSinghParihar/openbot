@@ -423,7 +423,7 @@ try {
   );
 
   report.readLate = {};
-  for (const prompt of ["old step", "old answer"]) {
+  for (const prompt of ["old step", "old answer", "open answer"]) {
     const { items, stop } = collectCompletedItems(client, thread);
     const readTurn = await startTurn(client, thread, log, prompt);
     await waitFor("the first command to end", () => items.some((item) => item.type === "toolCall"), 10_000);
@@ -461,7 +461,7 @@ try {
     );
     assert.deepEqual(
       items.filter((item) => item.phase === "final_answer").map((item) => item.text?.trim()),
-      [...(prompt === "old answer" ? ["The first request is done."] : []), "All done."],
+      [...(prompt === "old step" ? [] : ["The first request is done."]), "All done."],
       `Only a finished answer stays a reply of its own (${prompt}).`,
     );
   }

@@ -14,7 +14,8 @@ const CODE_PROMPT_SENDS_IDS = new Map([
   ["code during a command", true],
   ["code while a subagent works", true],
 ]);
-const LATE_READ_PROMPTS = new Set(["old step", "old answer"]);
+const LATE_READ_PROMPTS = new Set(["old step", "old answer", "open answer"]);
+const LATE_CHUNK_MS = 1_300;
 const readingLate = new Map<string, string>();
 const SUBAGENT_CHAT_ID = "bfd7243b-548d-4f0d-846e-391aaf46b57d";
 const sessionCwds = new Map<string, string>();
@@ -93,17 +94,29 @@ function runReadCommand(peer: AcpPeer, sessionId: string, call: string): void {
 }
 
 function finishLateRead(peer: AcpPeer, request: AcpRequest, sessionId: string, work: string): void {
-  setTimeout(() => {
-    sayStep(peer, sessionId, work === "old step" ? "I read the next file." : "The first request is done.", "step-5");
-    peer.update(sessionId, { sessionUpdate: "usage_update", used: 100, size: 1000 });
-    if (work === "old step") runReadCommand(peer, sessionId, "old");
-    sayStep(peer, sessionId, "\n\nIt is slow because the disk is full.", "step-8");
-    peer.update(sessionId, { sessionUpdate: "usage_update", used: 110, size: 1000 });
-    runReadCommand(peer, sessionId, "new");
-    sayStep(peer, sessionId, "\n\nAll done.", "step-10");
-    peer.update(sessionId, { sessionUpdate: "usage_update", used: 120, size: 1000 });
-    answer(peer, request);
-  }, 200);
+  const open = work === "open answer";
+  if (open) peer.update(sessionId, { sessionUpdate: "usage_update", used: 90, size: 1000 });
+  setTimeout(
+    () => {
+      if (open) sayStep(peer, sessionId, " is done.", "step-5");
+      else
+        sayStep(
+          peer,
+          sessionId,
+          work === "old step" ? "I read the next file." : "The first request is done.",
+          "step-5",
+        );
+      peer.update(sessionId, { sessionUpdate: "usage_update", used: 100, size: 1000 });
+      if (work === "old step") runReadCommand(peer, sessionId, "old");
+      sayStep(peer, sessionId, "\n\nIt is slow because the disk is full.", "step-8");
+      peer.update(sessionId, { sessionUpdate: "usage_update", used: 110, size: 1000 });
+      runReadCommand(peer, sessionId, "new");
+      sayStep(peer, sessionId, "\n\nAll done.", "step-10");
+      peer.update(sessionId, { sessionUpdate: "usage_update", used: 120, size: 1000 });
+      answer(peer, request);
+    },
+    open ? LATE_CHUNK_MS : 200,
+  );
 }
 
 function answer(peer: AcpPeer, request: AcpRequest): void {
@@ -239,6 +252,7 @@ serveFakeAcpAgent(
         open.set(sessionId, request);
         readingLate.set(sessionId, text);
         runReadCommand(peer, sessionId, "first");
+        if (text === "open answer") sayStep(peer, sessionId, "The first request", "step-5");
         return;
       }
       if (text === "report after a subagent") {
