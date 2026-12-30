@@ -3703,6 +3703,7 @@ export async function createApplicationServices({
       resolveCustomAgentCommand: resolveCustomAgent,
       mcpServers: () => service.enabledMcpServers(),
       mcpToolRuntimes: () => providerRuntimes.mcpToolRuntimes(),
+      mcpForwarder: () => providerRuntimes.mcpForwarder(join(agentRuntimeDirectory, "mcp-http-forwarder.mjs")),
       mcpOAuth,
       mcpOAuthProxySettings,
       appVersion: app.getVersion(),
@@ -6059,6 +6060,8 @@ export async function createApplicationServices({
           defaultServerDeleted,
           getLocalHostId: () => teamStore.getIdentity()?.serverId ?? null,
           removedLocalHostId: defaultServer?.removedHostId ?? null,
+          leftHost: (accountId) => teamStore.leftHost(accountId) ?? defaultServer?.leftHost(accountId) ?? null,
+          localServerShared: () => teamStore.sharedWithAnotherAccount,
           isOwnerSignedOutHere: (serverId) => teamStore.isInactiveHost(serverId),
           hostedServers: {
             unavailable: (serverId, wake) => hostedServers.unavailableHost(serverId, wake),
