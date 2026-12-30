@@ -27,6 +27,7 @@ import type {
 } from "@openbot/contracts/ipc";
 import {
   COMPUTER_USE_MCP_SERVER_NAME,
+  isPromptChoiceLimit,
   isReservedMcpServerName,
   MCP_ELICITATION_DECISION_QUESTION_ID,
   vaultExpiryText,
@@ -115,6 +116,11 @@ function isElicitationMultiSelect(property: DynamicRecord): boolean {
   return property.type === "array" && (elicitationChoices(property)?.length ?? 0) > 0;
 }
 
+function elicitationChoiceLimit(property: DynamicRecord): number | undefined {
+  if (!isElicitationMultiSelect(property) || !isPromptChoiceLimit(property.maxItems)) return undefined;
+  return property.maxItems < (elicitationChoices(property)?.length ?? 0) ? property.maxItems : undefined;
+}
+
 export function isElicitationChoiceAnswer(property: DynamicRecord, answer: string): boolean {
   if (property.type === "boolean") return answer === "Yes" || answer === "No";
   return elicitationChoices(property)?.some(({ text }) => isElicitationOptionAnswer(text, answer)) ?? false;
@@ -182,6 +188,8 @@ export function promptQuestions(params: unknown): AgentPromptQuestion[] {
           }))
         : null,
       ...(question.multiSelect === true ? { multiSelect: true } : {}),
+      ...(isPromptChoiceLimit(question.maxChoices) ? { maxChoices: question.maxChoices } : {}),
+      ...(question.typedTextApart === true ? { typedTextApart: true } : {}),
     }));
 }
 
@@ -219,11 +227,13 @@ function elicitationFieldQuestions(params: unknown, subject: string): AgentPromp
   const message = getString(params, "message")?.trim() || undefined;
   return Object.entries(properties).flatMap(([id, property], index) => {
     if (!isRecord(property)) return [];
-    const description = getString(property, "description");
+    const description = getString(property, "description")?.trim() || undefined;
     const question = description ?? message ?? `${subject} needs more information.`;
     const options = elicitationOptions(property);
     const hidden = options?.slice(INPUT_LIMITS.promptOptions).map((option) => option.label) ?? [];
+    const maxChoices = elicitationChoiceLimit(property);
     const detail = [
+      maxChoices === undefined ? undefined : sourceText("status.agent.choiceLimit", { count: maxChoices }),
       index === 0 && description && message && message !== description ? message : undefined,
       hidden.length > 0 ? sourceText("status.agent.elicitationMoreOptions", { options: hidden.join(", ") }) : undefined,
     ]
@@ -238,6 +248,7 @@ function elicitationFieldQuestions(params: unknown, subject: string): AgentPromp
         isSecret: secretElicitationField(id, property),
         options: options?.slice(0, INPUT_LIMITS.promptOptions) ?? null,
         ...(isElicitationMultiSelect(property) ? { multiSelect: true } : {}),
+        ...(maxChoices === undefined ? {} : { maxChoices }),
       },
     ];
   });
@@ -263,6 +274,22 @@ function titleAsQuestion(question: AgentPromptQuestion, property: unknown): Agen
   return { ...question, question: title.slice(0, INPUT_LIMITS.promptQuestion) };
 }
 
+function ownFieldQuestions(questions: AgentPromptQuestion[], params: unknown): AgentPromptQuestion[] {
+  if (questions.length < 2) return questions;
+  const properties = getRecord(getRecord(params, "requestedSchema"), "properties") ?? {};
+  const introduction = getString(params, "message")?.trim().slice(0, INPUT_LIMITS.promptQuestion);
+  const firstOpen = questions.findIndex(({ isSecret }) => !isSecret);
+  return questions.map((question, index) => {
+    const own = titleAsQuestion(question, properties[question.id]);
+    if (!introduction || (index !== 0 && index !== firstOpen)) return own;
+    const limit = own.maxChoices === undefined ? "" : sourceText("status.agent.choiceLimit", { count: own.maxChoices });
+    const rest = own.detail?.slice(limit.length).trim() ?? "";
+    if (own.question === introduction || rest.startsWith(introduction)) return own;
+    const detail = [limit, introduction, rest].filter(Boolean).join(" ");
+    return { ...own, detail: detail.slice(0, INPUT_LIMITS.promptQuestion) };
+  });
+}
+
 function inQuestionNumberOrder(questions: AgentPromptQuestion[]): AgentPromptQuestion[] {
   if (!questions.every(({ id }) => NUMBERED_QUESTION_ID.test(id))) return questions;
   return questions.toSorted((left, right) => Number(left.id.slice(1)) - Number(right.id.slice(1)));
@@ -277,16 +304,17 @@ export function acpElicitationQuestions(
   const required = new Set(getArray(schema, "required").filter(isString));
   const fields = elicitationFieldQuestions(params, "ACP");
   const freeText = choiceFreeTextFields(fields, required);
-  const questions = inQuestionNumberOrder(
-    fields
-      .filter(({ id }) => !freeText.has(id))
-      .map((question) => (questionInTitle ? titleAsQuestion(question, properties[question.id]) : question)),
-  );
+  const asked = inQuestionNumberOrder(fields.filter(({ id }) => !freeText.has(id)));
+  const questions = questionInTitle
+    ? asked.map((question) => titleAsQuestion(question, properties[question.id]))
+    : ownFieldQuestions(asked, params);
   const typedTextFields = new Map(
     [...freeText]
       .filter(([id, choice]) => !id.endsWith("_custom") && !required.has(choice))
       .map(([id, choice]) => [choice, id]),
   );
+  for (const question of questions)
+    if (question.maxChoices !== undefined && typedTextFields.has(question.id)) question.typedTextApart = true;
   return { questions, typedTextFields };
 }
 
@@ -408,7 +436,7 @@ export function mcpElicitationQuestions(params: unknown, stillRefused = false): 
   const questions =
     Object.keys(properties).length === 0
       ? [elicitationConsentQuestion(params, serverName)].filter((question) => question !== null)
-      : elicitationFieldQuestions(params, serverName ?? "This plugin");
+      : ownFieldQuestions(elicitationFieldQuestions(params, serverName ?? "This plugin"), params);
   return validPromptQuestions(questions) ? questions : null;
 }
 
@@ -783,6 +811,25 @@ export function mcpAnswersWithinChoices(
     if (Object.hasOwn(answers, question.id)) matched[question.id] = labels;
   }
   return matched;
+}
+
+export function exceededChoiceLimit(
+  params: unknown,
+  questions: readonly AgentPromptQuestion[],
+  answers: Record<string, string[]>,
+): number | null {
+  const properties = getRecord(getRecord(params, "requestedSchema"), "properties");
+  for (const question of questions) {
+    const property = getRecord(properties, question.id);
+    const limit = property && elicitationChoiceLimit(property);
+    if (!limit) continue;
+    const values = answerValues(answers, question.id);
+    const chosen = question.typedTextApart
+      ? values.filter((value) => isElicitationChoiceAnswer(property, value))
+      : values;
+    if (chosen.length > limit) return limit;
+  }
+  return null;
 }
 
 export function skippedLateAnswerText(questions: AgentPromptQuestion[], answers: Record<string, string[]>): string {

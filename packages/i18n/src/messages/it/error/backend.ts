@@ -542,7 +542,7 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "OpenBot non è riuscito a rinnovare ora l'accesso a questo server MCP. L'accesso resta salvato e la prossima richiesta riproverà. Se l'errore continua, l'utente può disconnettersi dal server in OpenBot e accedere di nuovo.",
   "error.backend.mcpOAuthScopeUnavailable":
-    "Il server MCP ha bisogno di più accesso per questa richiesta di quanto l’accesso Google di OpenBot possa dare. L’accesso resta valido per gli altri strumenti, e un nuovo accesso non può dare questo permesso. L’utente può fare questa azione nell’app stessa, per esempio sulla sua pagina web, oppure salvare in OpenBot una propria app di accesso per questo server.",
+    "Il server MCP ha bisogno di più accesso per questa richiesta di quanto l’accesso di OpenBot possa dare. L’accesso resta valido per gli altri strumenti, e un nuovo accesso non può dare questo permesso. L’utente può fare questa azione nell’app stessa, per esempio sulla sua pagina web, oppure salvare in OpenBot una propria app di accesso per questo server.",
   "error.backend.mcpServerUnreachable":
     "OpenBot non è riuscito a raggiungere il server. Controlla l’URL e la tua rete.",
   "error.backend.mcpServerUnreachableAt":
@@ -642,6 +642,11 @@ export const messages = {
   "error.backend.promptInactive": "Il prompt non è più attivo.",
   "error.backend.promptAnswerMismatch": "La risposta a un prompt non corrisponde a una domanda attiva.",
   "error.backend.promptChoiceOnly": "Questa domanda accetta solo le opzioni elencate. Rispondi con una di queste.",
+  "error.backend.promptTooManyChoices": {
+    one: "Questa domanda accetta solo {count} opzione. Rimuovi le altre, poi invia di nuovo la risposta.",
+    many: "Questa domanda accetta al massimo {count} opzioni. Rimuovine alcune, poi invia di nuovo la risposta.",
+    other: "Questa domanda accetta al massimo {count} opzioni. Rimuovine alcune, poi invia di nuovo la risposta.",
+  },
   "error.backend.approvalInactive": "L’approvazione non è più attiva.",
   "error.backend.feedbackNeedsPhone":
     "Solo l'app OpenBot del telefono può inviare questa segnalazione, perché aggiunge la versione e il log di assistenza del telefono. Apri questa chat sul telefono. Se vedi questo messaggio lì, aggiorna l'app del telefono.",

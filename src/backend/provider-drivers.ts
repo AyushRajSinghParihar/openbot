@@ -116,6 +116,7 @@ import type { McpApprovalHandler, McpOAuthProxySettingsStore } from "./mcp-oauth
 import type {
   McpDropReporter,
   McpEndpointSource,
+  McpForwarderSource,
   McpReconnectSource,
   McpServerSource,
   McpToolRuntimeSource,
@@ -451,6 +452,21 @@ const antigravityArgv = (env: Readonly<Record<string, string | undefined>>): rea
   `--app-data-dir=${antigravityAppDataName(env)}`,
 ];
 
+const ANTIGRAVITY_SHARED_PROCESS_VARIABLE = "OPENBOT_GEMINI_SHARED_PROCESS";
+const ANTIGRAVITY_SHARED_PROCESS_SINCE = "1.6.1";
+const SWITCHED_OFF = new Set(["0", "false", "no", "off"]);
+
+function antigravitySharesProcess(version: string, context: ProviderClientContext): boolean {
+  const variables = { ...process.env, ...context.providerEnvironment?.("antigravity") };
+  const setting = variables[ANTIGRAVITY_SHARED_PROCESS_VARIABLE]?.trim().toLowerCase() ?? "";
+  return (
+    process.platform !== "win32" &&
+    !SWITCHED_OFF.has(setting) &&
+    isVersion(version) &&
+    compareReleases(version, ANTIGRAVITY_SHARED_PROCESS_SINCE) >= 0
+  );
+}
+
 function antigravityCommandHooks(version: string, directory: string | undefined): string[] {
   if (!directory || !isVersion(version) || compareReleases(version, "1.6.0") < 0) return [];
   const root = join(directory, "antigravity", process.platform === "win32" ? "windows" : "posix");
@@ -609,6 +625,7 @@ export interface ProviderClientContext {
   readonly mcpServers: McpServerSource;
   readonly reportMcpDrops?: McpDropReporter;
   readonly mcpToolRuntimes?: McpToolRuntimeSource;
+  readonly mcpForwarder?: McpForwarderSource;
   readonly mcpEndpoint?: McpEndpointSource;
   readonly mcpReconnect?: McpReconnectSource;
   readonly mcpApproval?: McpApprovalHandler;
@@ -1473,6 +1490,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         encodesModelIds: "whole",
         discoveryCwd: () => discoveryFolder("antigravity"),
         processFolder: antigravityProcessFolder,
+        sharesSessionProcess: antigravitySharesProcess(cli.version, context),
         privateTemp: antigravityTemp(context),
         ...(confinement
           ? { confine: (target) => confineSpawnTarget(target, confinement, antigravityAccountStatePaths(context)) }
@@ -2013,6 +2031,7 @@ function customAgentChild(
           fitImage: context.fitImage,
           reportMcpDrops: context.reportMcpDrops,
           mcpToolRuntimes: context.mcpToolRuntimes,
+          mcpForwarder: context.mcpForwarder,
           mcpEndpoint: context.mcpEndpoint,
         }),
   });

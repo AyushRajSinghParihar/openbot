@@ -680,13 +680,18 @@ writes the skill (`agent/skill-learning.ts`, after the Hermes skill review): the
 pitfalls on their steps, general rules only, in the user's language. It reads the lesson, the
 redacted reviewed chat and its work steps, and for an update the current description and
 instructions; it keeps every part that the chat does not show is wrong. It answers
-`{description, instructions}` as JSON, at most 500 and 12,000 characters. Main's
+`{description, instructions}` as JSON, at most 500 and 12,000 characters. For a current text of more
+than 10,000 characters it answers `{edits: [{oldText, newText}]}` instead, as the skill patches of
+Hermes and OpenClaw do, and the description stays. The host applies the edits only when the
+words of each `oldText` occur exactly once and no two edits overlap; else it saves nothing. Spaces and
+line breaks can differ, because small models join wrapped lines. A text of more than
+100,000 characters gets no writer. Main's
 `localSkillLearner` saves it in the local library: a new skill gets a YAML-safe `SKILL.md`, and an
 update keeps the other files and frontmatter keys of the current revision, at that revision. The new
 revision is installed for the agent only; when the install fails, the revision is withdrawn. The
 chat then shows a "Created skill" or "Revised skill" line with the review's turn id, and a later
 review reads it as an earlier skill line, so it does not save the same lesson again. The review
-does not rewrite a skill whose text the redaction changes. When that is the case, when no
+does not change a skill whose text the redaction changes. When that is the case, when no
 profile-client slot is free, or when the writer, the save or the install fails, the review shows
 the question instead, so the lesson is not lost.
 
@@ -777,7 +782,9 @@ OpenBot unloads a session that has no turn, keeps its identity, and resumes it a
   with no turn and no held work, the next prompt to that session starts with a note
   (`SESSION_RELOAD_NOTE`): no server restarted, and the agent's teammates and OpenBot tasks still run.
   Antigravity puts its notice after this note and asks the agent to check the status, so the note also
-  says not to ask the teammates for their status because of the notice (#40339).
+  says not to ask the teammates for their status because of the notice (#40339), and not to mention the
+  note or the notice in the reply (#45838). It says why the notice is wrong, so that an agent does not
+  confirm the restart when the user asks about it.
 - An ACP client keeps up to 4 idle sessions open for 15 minutes (`ACP_IDLE_SESSION_LIMIT`,
   `ACP_SESSION_IDLE_RELEASE_MS`). An OpenCode chat with Computer Use has its own process, so the
   OpenCode client counts these chats apart and keeps the last 3 open for the same 15 minutes
@@ -1566,6 +1573,13 @@ connect, then continues without it and does not connect again while the settings
 gives the directory a new token and resumes the session once. The earlier tokens stay valid until the
 last session of the directory closes.
 
+Antigravity waits 5 s for the servers of a session, then opens it without them and gives no error. A
+sent tool list is thus no proof that the CLI has it. From 1.5.31, the bridge adds one empty page to each
+list, and the request for that page shows that the list arrived (`mcpListLimit.confirmsSince`). A session
+that opened after more than 5 s, and in which a server did not ask for that page within 5 s of the first
+request of the CLI, opens again once in a new process. When the `openbot` server is still missing, the
+message fails with a notice (#45872). `scripts/antigravity-mcp-load-failure-e2e.ts` covers these cases.
+
 OpenCode opens the remote MCP connections of one URL one at a time, across all folders of its process.
 Its headers do not count, so 21 mailboxes at one URL in 5 agents make one line of 105 connections, and
 one server that does not answer holds each agent for 30 s in turn (#19831). A session opens only after
@@ -1654,6 +1668,14 @@ one time in the same turn.
 The session keeps the user's message and the tool results, so the note repeats neither. OpenBot cannot
 set the model of a session that OpenCode opened for a subagent: when the agent continues such a
 subagent, the agent gets the error as the subagent's result.
+
+Linux refuses to start a process when one variable has 131,072 bytes or more (`spawn E2BIG`), and many
+models of custom endpoints make `OPENCODE_CONFIG_CONTENT` that large (#43900). Above 120,000 bytes,
+`openCodeConfigEnv` puts the config in `OPENCODE_CONFIG_CONTENT_PART_<n>` variables, and
+`OPENCODE_CONFIG_CONTENT` holds only their `{env:…}` references. OpenCode 1 and 2 insert such a value as raw
+text before they read the JSON, so the config keeps its place in the order. They do not look for references
+in the inserted text, so a reference that the user typed stays in `OPENCODE_CONFIG_CONTENT`. A `{file:…}`
+reference cannot hold the parts: OpenCode escapes the file text as a JSON string.
 
 On Windows, OpenCode picks PowerShell 7 first and accepts its Microsoft Store alias in `WindowsApps`.
 Its process service (`@opencode/pty` 0.6.0) starts that alias only some of the time: Windows refuses it
@@ -2396,6 +2418,37 @@ folder of the session. OpenBot itself runs in `/` when macOS starts it, and a se
 searched the whole disk (#40499). So `antigravityProcessFolder` starts the process of a chat in the agent's
 folder. The shared process, private prompts, the browser sign-in and the sign-out start in `discoveryFolder`,
 and so does a chat whose folder does not exist.
+
+#### One process for the Gemini chats
+
+On macOS and Linux with CLI 1.6.1 or later, the chats of one Gemini client share its main process
+(`antigravitySharesProcess`, `sharesSessionProcess`). Each account and each agent with an own process has its own
+client, so they do not share with others. Up to 1.4.4, the CLI kept about 100 MB for each closed chat, so each chat
+had its own process (#3944). With 1.6.5 on Linux, 15 idle chats use about 310 MB in one process and 1,890 MB in 16
+processes. 15 chats that work at the same time use 395 MB and 2,350 MB. A turn then starts about 10 ms later, and the
+answer streams at the same speed. `OPENBOT_GEMINI_SHARED_PROCESS=0` in the Environment section of the Gemini page
+gives each chat its own process again. Windows was not measured and keeps one process for each chat.
+
+- While the CLI connects a chat to its MCP servers, it starts no turn in the other chats, for up to 10 s when a server
+  does not answer. A turn that already runs continues. So a chat shares only when each of its MCP servers connected in
+  less than 1 s before (`#noteMcpStart`). A new or slow server gives the chat its own process.
+- The CLI keeps an MCP server that it started until its process ends. So a chat with a server in the user's
+  `mcp_config.json`, or with a stdio server that OpenBot does not relay (**Workspace only**), has its own process.
+- After a Stop, the next message closes the chat with `session/close` and opens it again in the same process. When the
+  CLI does not close it in 5 s, OpenBot ends the process, because stopped work must not continue.
+- The CLI keeps about 1 MB for each closed chat. After 200 closed chats, `outgrewProcess` lets `ProviderRuntime` stop
+  the process when no Gemini turn runs. The next message starts a new one.
+- A crash of the process ends the turns of all its chats.
+- One log file then has the errors of all chats, with no chat ID. `antigravityLastPromptLog` gives a log only when one
+  chat failed, so a chat never shows the error of another chat. OpenBot reads the last 256 KB, so a longer log counts
+  as a log of more than one chat. It reads only the log of the process that the chat uses now (by PID), because a
+  chat can move from the shared process to its own.
+- When the process cannot refresh the sign-in because of the network, only the new chat fails and Gemini stays signed in.
+  The process then starts again when no turn runs.
+- A resume in the same process without an MCP server removes the server (checked with 1.6.1 and 1.6.5). CLI 1.5.4 and
+  1.5.6 kept it (#7966), but they do not share a process.
+
+`bun run test:antigravity-shared-process` checks this. Add `--agy=<path>` to check a real CLI too, with no sign-in.
 
 The CLI ignores `GEMINI_HOME`. It takes its folders as flags: `--gemini-dir` as an absolute path
 and `--app-data-dir` relative to the Gemini home (`antigravityArgv`). A relative `--gemini-dir` logs
@@ -3579,6 +3632,15 @@ model turn on each read. The registry install result of `acp-registry-v1` has no
 the summary check accepts a summary without it. An older build drops `usagePrompt` from `custom-agents.json`
 the next time it saves the file. An instance transfer does not carry it, because the import never
 saves a custom agent.
+
+A custom agent can refuse the HTTP MCP servers of `session/new`, for example the Doubao CLI, which
+reports `mcpCapabilities: {}` and takes only stdio (#16513). When the refusal says so, OpenBot
+opens the session again with the same servers as stdio entries. Each entry runs
+`resources/agent-runtime/mcp-http-forwarder.mjs` with the managed Bun, and the script sends each message to
+the HTTP server. The first refusal downloads Bun when it is missing, and waits up to 60 s. Without Bun, or
+when the agent refuses the stdio entries too, the session opens with no servers and the user gets a note.
+Bun starts in its own folder (`--cwd`), so a `bunfig.toml` or `.env` of the workspace does not change the
+script. OpenBot offers stdio at once only after a session opened with it. `bun run test:acp-refused-mcp` checks this.
 
 ### Local detection and endpoint edit
 

@@ -768,6 +768,7 @@ export interface TurnHooks {
   routineRunEndedQuiet(agentId: string, turnId: string, nothingNew: boolean): void;
   routineRunFailed?(turnId: string): void;
   startedRoutineRun(deliveryId: string): boolean;
+  workflowStepOwesAnswer(deliveryId: string): boolean;
   routineRunFailureCause?(deliveryId: string, cause: CauseCode): void;
   emitToolUsage(usage: ToolUsageSignal): void;
   noteMcpCall(externalThreadId: string, server: string, failed: boolean): void;
@@ -3554,7 +3555,9 @@ export class TurnLifecycle {
       this.#noUpdateTurns.has(turnId) ||
       this.#reportsFailure(turnId) ||
       !deliveries.every(
-        ({ delivery, channelId }) => channelId === undefined && this.#hooks.startedRoutineRun(delivery.id),
+        ({ delivery, channelId }) =>
+          channelId === undefined &&
+          (this.#hooks.startedRoutineRun(delivery.id) || this.#hooks.workflowStepOwesAnswer(delivery.id)),
       ) ||
       messages.some((message) => message.turnId === turnId && showsResult(message)) ||
       this.#runOutcome(turnId, deliveries) !== null ||
@@ -3563,10 +3566,18 @@ export class TurnLifecycle {
   }
 
   #noteRunWithoutReport(agentId: string, turnId: string, source: AgentClient): void {
-    logger.info("A routine run ended with no report after its steps.", { agentId, turnId, provider: source.provider });
+    const workflowStep = this.#mailbox
+      .findDeliveriesByTurn(agentId, turnId)
+      .some(({ delivery }) => this.#hooks.workflowStepOwesAnswer(delivery.id));
+    logger.info("A run ended with no report after its steps.", {
+      agentId,
+      turnId,
+      provider: source.provider,
+      workflowStep,
+    });
     this.#reportedFailures.set(
       turnId,
-      sourceText("error.provider.routineNoReport", {
+      sourceText(workflowStep ? "error.provider.workflowStepNoAnswer" : "error.provider.routineNoReport", {
         provider: agentProviderDescriptor(source.provider).displayName,
       }),
     );
@@ -4526,10 +4537,9 @@ export class TurnLifecycle {
         const turnId = getString(params, "turnId");
         const reported = withShortItemId(getRecord(params, "item"));
         if (!turnId || !reported) return;
-        const item: DynamicRecord =
-          reported.beforeWake === true && this.#showsTextBeforeWake(agentId, threadId, turnId)
-            ? { ...reported, phase: TEXT_BEFORE_WAKE_ITEM_TYPE }
-            : reported;
+        const showsText = reported.beforeWake === true && this.#showsTextBeforeWake(agentId, threadId, turnId);
+        if (reported.keptNote === true && !showsText) return;
+        const item: DynamicRecord = showsText ? { ...reported, phase: TEXT_BEFORE_WAKE_ITEM_TYPE } : reported;
         if (notification.method === "item/completed" && source.provider === "codex") {
           this.#noteToolView(source, threadId, turnId, item);
           this.soundFiles.note(agentId, item);

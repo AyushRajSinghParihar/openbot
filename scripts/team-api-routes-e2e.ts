@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { MEMBER_LICENSED_CAPABILITY } from "@openbot/contracts/team-protocol/member-licensed-v1";
 import { TEAM_USAGE_MONEY_CAPABILITY } from "@openbot/contracts/team-protocol/usage-money-v1";
 import { execFileSync } from "node:child_process";
 import { createDecipheriv, createHash, pbkdf2Sync, randomBytes, randomUUID } from "node:crypto";
@@ -3061,6 +3062,7 @@ const fakeAgents: TeamApiAgents = {
                             detail: PROMPT_DETAIL_E2E_TEXT,
                             isSecret: false,
                             options: null,
+                            maxChoices: 2,
                           },
                         ],
                         resolution: null,
@@ -13086,6 +13088,18 @@ try {
       "a client copies the question detail back after the frozen codec decodes the page",
       frozenDetail === undefined && restoredDetail === PROMPT_DETAIL_E2E_TEXT,
       { frozenDetail: frozenDetail ?? null, restoredDetail: restoredDetail ?? null },
+    );
+
+    const restoredLimit = field(pageQuestion(parseJson(JSON.stringify(decoded))), "maxChoices");
+    const frozenPage = teamHttpCodec(TEAM_PROTOCOL_V10).decodeResponse("GET", detailPagePath, 200, withDetail.body);
+    check(
+      "the choice limit of a question goes with its detail, and a released client drops it",
+      field(pageQuestion(withDetail.body), "maxChoices") === 2 &&
+        restoredLimit === 2 &&
+        field(pageQuestion(withoutDetail.body), "maxChoices") === undefined &&
+        field(pageQuestion(parseJson(JSON.stringify(frozenPage))), "maxChoices") === undefined &&
+        field(pageQuestion(parseJson(JSON.stringify(frozenPage))), "question") === "Did the install work?",
+      [summary(withDetail), summary(withoutDetail)],
     );
 
     const promptEvent = {
@@ -34676,6 +34690,45 @@ try {
         list(threadsAfter.body).length === 0 &&
         logged.slice(loggedBefore).every((line) => !line.includes("Team API request failed")),
       { toDisabled: summary(toDisabled), threadsAfter: summary(threadsAfter) },
+    );
+  }
+  {
+    const licensedEvent = eventOfType("member-licensed-changed");
+    const { socket, events, until } = await openDecodedSocket([MEMBER_LICENSED_CAPABILITY], licensedEvent);
+    const old = await openDecodedSocket([], licensedEvent);
+    const declared = await until(() => events.length >= 1);
+    const directory = (licensed: boolean) =>
+      store.listMembers().map((member) => ({
+        membershipId: member.id,
+        email: member.email ?? (member.username.includes("@") ? member.username : `${member.username}@example.com`),
+        name: member.name,
+        avatarUrl: member.avatarUrl ?? null,
+        ...(licensed && member.id === bobId ? { licensed: true as const } : {}),
+        role: member.role,
+        status: member.disabled ? ("revoked" as const) : ("active" as const),
+        createdAt: Date.parse(member.createdAt),
+      }));
+    await Effect.runPromise(store.syncRemoteDirectory(serverId, directory(true)));
+    server.refreshPresence();
+    const given = await until(() => events.length >= 2);
+    server.refreshPresence();
+    await Effect.runPromise(store.syncRemoteDirectory(serverId, directory(false)));
+    server.refreshPresence();
+    const taken = await until(() => events.length >= 3);
+    socket.close();
+    old.socket.close();
+    check(
+      "a socket that declares member-licensed-v1 gets the members with a licensed account, and one event for each change; a socket without it gets none",
+      declared &&
+        given &&
+        taken &&
+        isDeepStrictEqual(events, [
+          { type: "member-licensed-changed", memberIds: [] },
+          { type: "member-licensed-changed", memberIds: [bobId] },
+          { type: "member-licensed-changed", memberIds: [] },
+        ]) &&
+        old.events.length === 0,
+      { events, old: old.events },
     );
   }
   check(

@@ -529,7 +529,7 @@ export const messages = {
   "error.backend.mcpOAuthRenewalFailed":
     "OpenBot nie mógł teraz odnowić logowania do tego serwera MCP. Logowanie zostaje zachowane, a następne żądanie spróbuje ponownie. Jeśli błąd się powtarza, użytkownik może wylogować się z serwera w OpenBot i zalogować ponownie.",
   "error.backend.mcpOAuthScopeUnavailable":
-    "Serwer MCP potrzebuje do tego żądania większego dostępu, niż może dać logowanie Google w OpenBot. Logowanie zostaje zachowane dla innych narzędzi, a nowe logowanie nie może dać tego dostępu. Użytkownik może wykonać tę czynność w samej aplikacji, na przykład na jej stronie internetowej, albo zapisać w OpenBot własną aplikację logowania dla tego serwera.",
+    "Serwer MCP potrzebuje do tego żądania większego dostępu, niż może dać logowanie w OpenBot. Logowanie zostaje zachowane dla innych narzędzi, a nowe logowanie nie może dać tego dostępu. Użytkownik może wykonać tę czynność w samej aplikacji, na przykład na jej stronie internetowej, albo zapisać w OpenBot własną aplikację logowania dla tego serwera.",
   "error.backend.mcpServerUnreachable": "OpenBot nie mógł połączyć się z serwerem. Sprawdź URL i sieć.",
   "error.backend.mcpServerUnreachableAt":
     "Komputer, na którym działa OpenBot, nie mógł połączyć się z {host}. Sprawdź, czy zapora, VPN, proxy lub filtr DNS na tym komputerze nie blokuje tego adresu.",
@@ -626,6 +626,12 @@ export const messages = {
   "error.backend.promptInactive": "Ten prompt nie jest już aktywny.",
   "error.backend.promptAnswerMismatch": "Odpowiedź na prompt nie pasuje do aktywnego pytania.",
   "error.backend.promptChoiceOnly": "To pytanie przyjmuje tylko podane opcje. Odpowiedz jedną z nich.",
+  "error.backend.promptTooManyChoices": {
+    one: "To pytanie przyjmuje tylko {count} opcję. Usuń pozostałe i wyślij odpowiedź ponownie.",
+    few: "To pytanie przyjmuje maksymalnie {count} opcje. Usuń część z nich i wyślij odpowiedź ponownie.",
+    many: "To pytanie przyjmuje maksymalnie {count} opcji. Usuń część z nich i wyślij odpowiedź ponownie.",
+    other: "To pytanie przyjmuje maksymalnie {count} opcji. Usuń część z nich i wyślij odpowiedź ponownie.",
+  },
   "error.backend.approvalInactive": "To zatwierdzenie nie jest już aktywne.",
   "error.backend.feedbackNeedsPhone":
     "To zgłoszenie może wysłać tylko aplikacja OpenBot na telefon, bo dodaje wersję i dziennik pomocy telefonu. Otwórz ten czat na telefonie. Jeśli zobaczysz tam ten komunikat, zaktualizuj aplikację na telefonie.",

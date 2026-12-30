@@ -238,6 +238,7 @@ import {
   withAgentVoiceChange,
 } from "@openbot/contracts/ipc";
 import { withoutMcpAccountFragment } from "@openbot/contracts/mcp-accounts";
+import { foldApostrophes } from "@openbot/contracts/search-text";
 import { type StudioAnswer, studioAppPatch } from "@openbot/contracts/studio-apps";
 import { ACTIVE_QUEUE_STATUSES } from "@openbot/contracts/team-protocol/agent-active-queues-v1";
 import type { FollowUpControls, FollowUpControlsChange } from "@openbot/contracts/team-protocol/follow-up-controls-v1";
@@ -1922,6 +1923,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       showChat: async () => undefined,
       openMainChat: async () => undefined,
       onFocusChat: () => () => undefined,
+      openVoiceSettings: async () => undefined,
+      onFocusVoiceSettings: () => () => undefined,
       onWatch: () => () => undefined,
       publishReplies: async () => undefined,
       onReplies: () => () => undefined,
@@ -3854,9 +3857,9 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       pasteMessageLink: async () => undefined,
       cancelMessageLink: async () => undefined,
       searchConversationMessages: async (input) => {
-        const query = input.query.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+        const query = foldApostrophes(input.query.trim().replace(/\s+/g, " ").toLocaleLowerCase());
         const matches = (message: ConversationMessage) =>
-          message.text.replace(/\s+/g, " ").toLocaleLowerCase().includes(query);
+          foldApostrophes(message.text.replace(/\s+/g, " ").toLocaleLowerCase()).includes(query);
         const results = agents
           .filter((agent) => input.agentId === undefined || agent.id === input.agentId)
           .flatMap((agent) => [
