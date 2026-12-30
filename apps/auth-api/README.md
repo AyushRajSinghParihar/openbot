@@ -258,7 +258,8 @@ The home page beam is a SolidJS port of
 [LaserFlow from React Bits](https://reactbits.dev/animations/laser-flow). Its license lets the
 website use it, but does not let this public repository contain it. The port is in the private
 `openbot-hub/openbot-laser-flow` repository. Git ignores its path here, and a checkout without it
-builds a home page with no beam. To see the beam locally, clone it into that path:
+builds a home page with no beam. The closing section of the `/for` pages uses the same beam. To see
+the beam locally, clone it into that path:
 
 ```bash
 git clone git@github.com:openbot-hub/openbot-laser-flow.git apps/auth-api/src/vendor/laser-flow

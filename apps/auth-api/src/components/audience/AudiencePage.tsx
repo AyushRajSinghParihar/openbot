@@ -2,7 +2,7 @@ import { PlatformLogo, ProviderLogo, type ProviderLogoVariant } from "@openbot/b
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { landingAnalytics } from "../../lib/analytics";
 import { AUDIENCE_TEXT, type AudienceExample, type AudiencePageContent } from "../../lib/audience-pages";
-import { type AudienceSlug, audiencePath } from "../../lib/audience-paths";
+import { audiencePath } from "../../lib/audience-paths";
 import { DOWNLOAD_PLATFORM_ORDER } from "../../lib/download-platforms";
 import { GITHUB_STAR_COUNT } from "../../lib/github-stars";
 import { LANDING_MULTIPLAYER_INVITED, LANDING_MULTIPLAYER_PEOPLE, LANDING_TEAM } from "../../lib/landing-content";
@@ -14,13 +14,13 @@ import { LandingFace } from "../landing/LandingFace";
 import { LandingIcon } from "../landing/LandingIcon";
 import { SiteHeader } from "../landing/SiteHeader";
 import { AudienceAvatar } from "./AudienceAvatar";
+import { AudienceClosing } from "./AudienceClosing";
 import { AudienceControl } from "./AudienceControl";
 import { type AudienceDownload, AudienceDownloadButton } from "./AudienceDownload";
 import { AudienceFooter } from "./AudienceFooter";
 import { AudienceNextSteps } from "./AudienceNextSteps";
 import { AudiencePhoneForm } from "./AudiencePhoneForm";
-import { AUDIENCE_PHONE_ID, AudiencePhoneLink } from "./AudiencePhoneLink";
-import { AudiencePile } from "./AudiencePile";
+import { AUDIENCE_PHONE_ID } from "./AudiencePhoneLink";
 import { ExampleVisual } from "./ExampleVisual";
 import "./AudiencePage.css";
 
@@ -83,7 +83,7 @@ function AudienceContent(props: { page: AudiencePageContent } & DownloadProps) {
       <AudienceSteps />
       <AudienceControl approval={props.page.approval} />
       <AudienceFaq />
-      <AudienceClosing slug={props.page.slug} last={props.last} onDownload={props.onDownload} />
+      <AudienceClosing page={props.page} last={props.last} onDownload={props.onDownload} />
     </>
   );
 }
@@ -237,30 +237,6 @@ function AudienceFaq() {
           </div>
         </div>
       </div>
-    </section>
-  );
-}
-
-function AudienceClosing(props: { slug: AudienceSlug } & DownloadProps) {
-  return (
-    <section class="audience-closing" aria-labelledby="audience-closing-title">
-      <h2 id="audience-closing-title" class="audience-closing-title">
-        {AUDIENCE_TEXT.closing.heading}
-      </h2>
-      <div class="audience-closing-action">
-        <div class="audience-for-computer">
-          <AudienceDownloadButton
-            label={AUDIENCE_TEXT.closing.action}
-            last={props.last}
-            onDownload={props.onDownload}
-          />
-        </div>
-        <AudiencePhoneLink
-          label={AUDIENCE_TEXT.phone.submit}
-          class="landing-button landing-button-primary landing-button-lg"
-        />
-      </div>
-      <AudiencePile slug={props.slug} />
     </section>
   );
 }
