@@ -24,6 +24,7 @@ import {
 } from "@openbot/contracts/team-protocol/gemini-live-voice-v1";
 import {
   decodeLiveVoiceSessionResponse,
+  decodeLiveVoiceStopResponse,
   isLiveVoiceName,
   LIVE_VOICE_CAPABILITY,
   LIVE_VOICE_LANGUAGES_CAPABILITY,
@@ -67,9 +68,11 @@ import {
   parseVoiceServerConnection,
   parseVoiceServerSave,
   parseVoiceSettings,
+  parseVoiceSpeechCheck,
   parseVoiceStream,
   parseVoiceStreamAudio,
   parseVoiceTranscription,
+  parseVoiceTurn,
 } from "./voice-inputs";
 
 export interface VoiceIpcDependencies {
@@ -141,18 +144,22 @@ export function voiceIpcHandlers({
     forwardGeminiLiveEvent(geminiLiveEventFromWire(event));
   });
   const remoteSessions = new Map<string, string>();
-  const stopLive = (sessionId: string): Promise<void> => {
-    const serverId = remoteSessions.get(sessionId);
-    if (serverId === undefined) return runCauseEffect(service.stopLiveVoice(sessionId));
+  const remoteCalls = new Map<string, string>();
+  const stopLive = async (sessionId: string): Promise<string | undefined> => {
+    const serverId = remoteCalls.get(sessionId);
+    if (serverId === undefined) return (await runCauseEffect(service.stopLiveVoice(sessionId))).unsentWords;
     remoteSessions.delete(sessionId);
     return runCauseEffect(
-      remoteServers.request(serverId, LIVE_VOICE_ROUTES.stop, acceptEmpty, {
+      remoteServers.request(serverId, LIVE_VOICE_ROUTES.stop, decodeLiveVoiceStopResponse, {
         method: "POST",
         body: { sessionId },
       }),
     );
   };
-  const liveOwners = ownedSessions(stopLive);
+  const liveOwners = ownedSessions(async (sessionId) => {
+    await stopLive(sessionId);
+    remoteCalls.delete(sessionId);
+  });
   remoteServers.on("liveVoice", (_serverId, event) => {
     if (event.kind === "ended") remoteSessions.delete(event.sessionId);
     forwardLiveEvent(voiceLiveEventFromWire(event));
@@ -180,6 +187,7 @@ export function voiceIpcHandlers({
             ? Promise.resolve({ modelId: voice.getSettings().modelId, phase: "ready", progress: 100, message: null })
             : runCauseEffect(voice.prepareModel()),
       ),
+      ensureDefaultModel: handler((): Promise<void> => runCauseEffect(voice.ensureDefaultModel())),
       downloadModel: payloadHandler(
         parseVoiceModelRequest,
         ({ modelId }): Promise<VoiceModelStatus> => runCauseEffect(voice.downloadModel(modelId)),
@@ -197,12 +205,20 @@ export function voiceIpcHandlers({
         parseVoiceSettings,
         (settings): Promise<VoiceSettings> => runCauseEffect(voice.setSettings(settings)),
       ),
+      predictTurnEnd: payloadHandler(parseVoiceTurn, (pcm) => runCauseEffect(voice.predictTurnEnd(pcm))),
+      detectSpeech: payloadHandler(parseVoiceTurn, (pcm) => runCauseEffect(voice.detectSpeech(pcm))),
       transcribe: payloadHandler(
         parseVoiceTranscription,
-        ({ audio }): Promise<VoiceTranscriptionResult> =>
+        ({ audio, context }): Promise<VoiceTranscriptionResult> =>
           runCauseEffect(
-            server.dictates() ? server.transcribe(audio, voice.getSettings().language) : voice.transcribe(audio),
+            server.dictates()
+              ? server.transcribe(audio, voice.getSettings().language)
+              : voice.transcribe(audio, undefined, context),
           ),
+      ),
+      hasSpeech: payloadHandler(
+        parseVoiceSpeechCheck,
+        ({ pcm }): Promise<boolean> => runCauseEffect(voice.checkSpeech(pcm)),
       ),
       setApiKey: payloadHandler(parseVoiceApiKey, async ({ provider, key }): Promise<VoiceModelStatus> => {
         const status = await runCauseEffect(voice.setApiKey(provider, key));
@@ -299,6 +315,7 @@ export function voiceIpcHandlers({
                 }),
               );
               remoteSessions.set(started.sessionId, target);
+              remoteCalls.set(started.sessionId, target);
               return started;
             },
           });
@@ -310,9 +327,11 @@ export function voiceIpcHandlers({
           return session;
         },
       ),
-      stopLive: eventPayloadHandler(parseVoiceLiveStop, ({ sender }, { sessionId }): Promise<void> => {
+      stopLive: eventPayloadHandler(parseVoiceLiveStop, async ({ sender }, { sessionId }) => {
         liveOwners.forget(sender, sessionId);
-        return stopLive(sessionId);
+        const unsentWords = await stopLive(sessionId);
+        remoteCalls.delete(sessionId);
+        return unsentWords;
       }),
       getGeminiLiveStatus: scopedQueryHandler<GeminiLiveStatus>({
         local: () => ({ available: geminiLive.available() }),

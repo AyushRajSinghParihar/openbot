@@ -15,6 +15,7 @@ import { runCommand } from "./with-work-slot";
 
 const ROOT = realpathSync(resolve(import.meta.dirname, ".."));
 const BASE = "origin/main";
+const TEXT_CATALOGS = "packages/i18n/src/messages";
 const FLAGS_WITH_VALUE = new Set([
   "-t",
   "--testNamePattern",
@@ -30,7 +31,15 @@ const FLAGS_WITH_VALUE = new Set([
 ]);
 
 const PATHS_READ_BY_FILE: Readonly<Record<string, readonly string[]>> = {
-  "scripts/anti-slop-rules.test.ts": ["biome.json", "tools/biome/anti-slop/", ".agents/skills/biome-anti-slop/"],
+  "scripts/anti-slop-rules.test.ts": ["biome.json", "tools/biome/anti-slop/"],
+  "scripts/architecture-guardrails.test.ts": [
+    "biome.json",
+    "package.json",
+    "packages/brand/src/tokens.css",
+    "packages/brand/src/tokens-light.css",
+    "packages/contracts/src/team-protocol/",
+    "packages/team-client/src/sync-write-scope.ts",
+  ],
   "scripts/ui-foundation-check.test.ts": ["tools/ui-foundation/"],
   "src/main/ipc-channel-coverage.test.ts": ["src/main/", "src/preload/"],
   "src/backend/agent-data/agent-database-version.test.ts": ["src/backend/agent-data/"],
@@ -41,6 +50,7 @@ const PATHS_READ_BY_FILE: Readonly<Record<string, readonly string[]>> = {
 
 const TESTS_OF_EVERY_PULL_REQUEST = [
   "scripts/anti-slop-rules.test.ts",
+  "scripts/architecture-guardrails.test.ts",
   "scripts/ui-foundation-check.test.ts",
   "src/main/ipc-channel-coverage.test.ts",
   "src/backend/agent-data/agent-database-version.test.ts",
@@ -71,16 +81,40 @@ function selectTests(sources: SourceFiles, changed: ReadonlySet<string>): string
   return selected;
 }
 
-function changedSinceBase(sources: SourceFiles): Set<string> {
+function mergeBaseCommit(): string {
   const mergeBase = spawnSync("git", ["merge-base", BASE, "HEAD"], { cwd: ROOT, encoding: "utf8" });
   if (mergeBase.status !== 0) {
     throw new Error(`There is no common commit with ${BASE}. Run git fetch origin main.\n${mergeBase.stderr.trim()}`);
   }
+  return mergeBase.stdout.trim();
+}
+
+function changedSince(base: string, sources: SourceFiles): Set<string> {
   return new Set([
-    ...gitPaths(ROOT, "diff", "--no-renames", "--name-only", "-z", mergeBase.stdout.trim(), "HEAD"),
+    ...gitPaths(ROOT, "diff", "--no-renames", "--name-only", "-z", base, "HEAD"),
     ...gitPaths(ROOT, "diff", "--no-renames", "--name-only", "-z", "--cached"),
     ...sources.uncommitted,
   ]);
+}
+
+function catalogsWithOnlyNewTexts(base: string): Set<string> {
+  return new Set(
+    gitPaths(ROOT, "diff", "--no-renames", "--numstat", "-z", base, "--", TEXT_CATALOGS)
+      .map((entry) => entry.split("\t"))
+      .filter(([, removedLines]) => removedLines === "0")
+      .flatMap(([, , path]) => path ?? []),
+  );
+}
+
+function changedForTests(sources: SourceFiles): Set<string> {
+  const base = mergeBaseCommit();
+  const changed = changedSince(base, sources);
+  const onlyNewTexts = catalogsWithOnlyNewTexts(base);
+  if (onlyNewTexts.size === 0) return changed;
+  process.stdout.write(
+    `Not selecting tests for ${onlyNewTexts.size} text catalogs that only have new lines. CI runs the tests that import them.\n`,
+  );
+  return new Set([...changed].filter((path) => !onlyNewTexts.has(path)));
 }
 
 function namedSources(paths: readonly string[], sources: SourceFiles): Set<string> {
@@ -141,7 +175,7 @@ async function main(): Promise<number> {
   if (mode !== "changed" && mode !== "related") throw new Error("Use test:changed or test:related.");
   const { paths, options } = splitArguments(rest);
   const sources = readSourceFiles(ROOT);
-  const changed = mode === "changed" ? changedSinceBase(sources) : namedSources(paths, sources);
+  const changed = mode === "changed" ? changedForTests(sources) : namedSources(paths, sources);
   const shared = [...changed].filter((path) => matchesAny(path, NOTICE_FOR_EVERY_TEST));
   if (shared.length > 0) {
     process.stderr.write(

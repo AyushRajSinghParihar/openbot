@@ -635,12 +635,11 @@ function decodeSiteSlots(value: unknown): SiteSlots {
 
 function siteLimitText(slots: SiteSlots, server: boolean): string {
   if (slots.reason === "account") return sourceText("error.site.accountLimit", { count: HOSTED_SITE_ACCOUNT_LIMIT });
-  if (slots.reason === "shared") return sourceText("error.site.sharedLimit");
+  if (slots.reason === "shared") return sourceText("error.site.sharedLimitLicensed");
   return sourceText(server ? "error.site.serverLimit" : "error.site.unlinkedLimit", { count: slots.limit });
 }
 
-function serverHeaders(credential: HostedSiteServerCredential | null): Record<string, string> {
-  if (!credential) return {};
+function serverHeaders(credential: HostedSiteServerCredential): Record<string, string> {
   return { [HOSTED_SITE_HOST_ID_HEADER]: credential.hostId, [HOSTED_SITE_HOST_TOKEN_HEADER]: credential.machineToken };
 }
 
