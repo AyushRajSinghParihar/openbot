@@ -95,7 +95,6 @@
     "./live-voice-stop": "./src/live-voice-stop.ts",
     "./voice-call-ending": "./src/voice-call-ending.ts",
     "./speech-text": "./src/speech-text.ts",
-    "./transcript-repeat": "./src/transcript-repeat.ts",
     "./transcript-text": "./src/transcript-text.ts",
     "./agent-memory-context": "./src/agent-memory-context.ts",
     "./ipc": "./src/ipc.ts",

@@ -1,5 +1,4 @@
 import { concatBytes } from "@openbot/contracts/bytes";
-import { withoutRepeatLoop } from "@openbot/contracts/transcript-repeat";
 import { sourceText } from "@openbot/i18n/source";
 import { base64ToBytes } from "@openbot/team-client/base64";
 import { referenceFrom } from "@openbot/user-errors";
@@ -15,6 +14,7 @@ import { GroqError, transcribeWithGroq } from "@/features/voice/model/groq";
 import { returnPhoneAudioSoon } from "@/features/voice/model/phone-audio";
 import { setRecognizerLanguage } from "@/features/voice/model/recognition-language";
 import { type LocalRecognition, loadLocalRecognizer } from "@/features/voice/model/recognition-models";
+import { withoutRepeatLoop } from "@/features/voice/model/repeat-loop";
 import { type ScribeFailure, ScribeRealtimeSession } from "@/features/voice/model/scribe-realtime";
 import { speechNative } from "@/features/voice/model/speech-native";
 import { transcribeWithVoiceServer, useVoiceServer, VoiceServerError } from "@/features/voice/model/voice-server";
@@ -211,7 +211,10 @@ function captureMode(engine: ModelRecognition): "transcribe" | "stream" | "speec
   return engine === "elevenlabs" || engine === "voice-server" || engine === "groq" ? "stream" : "transcribe";
 }
 
-const transcriber = (engine: ModelRecognition) => (engine === "groq" ? transcribeWithGroq : transcribeWithVoiceServer);
+async function transcribeSpeech(engine: ModelRecognition, pcm: Uint8Array, signal: AbortSignal): Promise<string> {
+  const transcribe = engine === "groq" ? transcribeWithGroq : transcribeWithVoiceServer;
+  return withoutRepeatLoop(await transcribe(pcm, voiceServerLanguage(), signal));
+}
 
 let owner: symbol | null = null;
 
@@ -320,7 +323,7 @@ export function useModelDictation({
       onText: (text: string) => void,
       early: Promise<string> | null = null,
     ) => {
-      const transcribe = () => transcriber(current.engine)(audio, voiceServerLanguage(), current.abort.signal);
+      const transcribe = () => transcribeSpeech(current.engine, audio, current.abort.signal);
       void (early ? early.catch(transcribe) : transcribe()).then(
         (text) => {
           if (session.current === current) onText(text);
@@ -343,7 +346,7 @@ export function useModelDictation({
       const pcm = concatBytes(current.recording);
       if (pcm.byteLength === 0) return;
       current.earlyCount += 1;
-      const text = transcriber(current.engine)(pcm, voiceServerLanguage(), current.abort.signal);
+      const text = transcribeSpeech(current.engine, pcm, current.abort.signal);
       const early = { spokeAt, text };
       current.early = early;
       text.then(
