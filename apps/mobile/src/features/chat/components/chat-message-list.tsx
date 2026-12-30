@@ -1373,7 +1373,7 @@ const MessageRow = memo(function MessageRow({
             variant="secondary"
             className={message.author === "user" ? "self-end" : "self-start"}
             onPress={() =>
-              openFullMessage(messageSourceText(message).trim(), t("mobile.chat.message.text"), shared.remoteContent, {
+              openFullMessage(message, t("mobile.chat.message.text"), shared.remoteContent, {
                 serverId,
                 agentId: fileAgentId,
               })
@@ -2209,18 +2209,19 @@ function messageSourceText(message: ChatBubbleMessage): string {
 }
 
 function openFullMessage(
-  source: string,
+  message: ChatBubbleMessage,
   title: string,
   remoteContent: boolean,
-  message: { serverId: string; agentId: string | undefined },
+  files: { serverId: string; agentId: string | undefined },
 ): void {
+  const markdown = readsAsMarkdown(message.body);
   const previewId = storeCodePreview({
-    kind: readsAsMarkdown(source) ? "markdown" : "text",
-    source,
+    kind: markdown ? "markdown" : "text",
+    source: markdown ? messageSourceText(message).trim() : message.body,
     title,
     remoteContent,
     looseTables: true,
-    message,
+    message: files,
   });
   router.push({ pathname: "/code-preview/[previewId]", params: { previewId } });
 }
