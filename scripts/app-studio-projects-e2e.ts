@@ -6,6 +6,7 @@ import type { AgentEvent, ChatWindowTarget, OpenBotDesktopApi } from "@openbot/c
 import { translateFor } from "@openbot/i18n";
 import { chromium, type Page } from "playwright-core";
 import { dockStoryOptions, fixtureOption } from "./browser-fixture";
+import { openRailPage } from "./page-rail-support";
 
 declare global {
   interface Window {
@@ -222,7 +223,7 @@ async function checkProblems(page: Page) {
   await page.setViewportSize({ width: 1140, height: 760 });
   await button(t("app.gameStudio.issue")).click();
   const log = studio.getByRole("log");
-  await log.getByText(t("app.gameStudio.changeBrokenPrompt"), { exact: true }).waitFor();
+  await log.getByText(t("app.gameStudio.issue"), { exact: true }).waitFor();
   await log.locator(".studio-message").nth(2).waitFor();
   await tools({});
   await player.getByText(t("app.gameStudio.changeBroken"), { exact: true }).waitFor({ state: "detached" });
@@ -615,9 +616,21 @@ async function checkShare(page: Page) {
   await page.screenshot({ path: resolve(out, "share-making.png") });
   await answer({ kind: "refused", problem: "limit" });
   await dialog.getByText(t("app.gameStudio.shareLimit"), { exact: true }).waitFor();
+  assert.equal(await calls(3), "status");
+  await answer(shared(30));
+  assert.equal(await calls(4), "status");
+  await answer({ kind: "private" });
+  const sharedOther = dialog.getByRole("listitem");
+  await sharedOther.waitFor();
+  const otherName = await sharedOther.locator("span").first().innerText();
   await page.screenshot({ path: resolve(out, "share-limit.png") });
-  await button(t("app.gameStudio.shareMake")).click();
-  assert.equal(await calls(3), "share");
+  await sharedOther.getByRole("button", { name: t("app.gameStudio.shareStop"), exact: true }).click();
+  await dialog.getByText(t("app.gameStudio.shareStopTitle", { name: otherName }), { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.shareCalls.length), 4);
+  await button(t("app.gameStudio.shareStop")).click();
+  assert.equal(await calls(5), "stop");
+  await answer({ kind: "private" });
+  assert.equal(await calls(6), "share");
   await dialog.getByText(t("app.gameStudio.shareLimit"), { exact: true }).waitFor({ state: "detached" });
   await answer(shared(30));
   await link.waitFor();
@@ -627,11 +640,11 @@ async function checkShare(page: Page) {
   await button(t("common.done")).click();
   await dialog.waitFor({ state: "detached" });
   report.checks.push(
-    "A game gets a link that can be copied. A refused link says why in plain words and can be retried.",
+    "A game gets a link that can be copied. At the limit, the person stops another shared app and the link is made.",
   );
 
   await open();
-  assert.equal(await calls(4), "status");
+  assert.equal(await calls(7), "status");
   await answer(shared(20, false));
   await dialog.getByText(t("app.gameStudio.shareOld"), { exact: true }).waitFor();
   await page.setViewportSize({ width: 380, height: 620 });
@@ -639,16 +652,19 @@ async function checkShare(page: Page) {
   await page.screenshot({ path: resolve(out, "share-old-narrow.png") });
   await page.setViewportSize({ width: 1140, height: 760 });
   await button(t("app.gameStudio.shareUpdate")).click();
-  assert.equal(await calls(5), "share");
+  assert.equal(await calls(8), "share");
   await answer(shared(3));
   await button(t("app.gameStudio.shareUpdate")).waitFor();
   assert.equal(await dialog.getByText(t("app.gameStudio.shareOld"), { exact: true }).count(), 0);
   await page.screenshot({ path: resolve(out, "share-ending.png") });
   await button(t("app.gameStudio.shareUpdate")).click();
-  assert.equal(await calls(6), "share");
+  assert.equal(await calls(9), "share");
   await answer(shared(30));
   await button(t("app.gameStudio.shareStop")).click();
-  assert.equal(await calls(7), "stop");
+  await dialog.getByText(t("app.gameStudio.shareStopTitle", { name: rocket }), { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.shareCalls.length), 9);
+  await button(t("app.gameStudio.shareStop")).click();
+  assert.equal(await calls(10), "stop");
   await answer({ kind: "private" });
   await button(t("app.gameStudio.shareMake")).waitFor();
   assert.equal(await link.count(), 0);
@@ -1070,7 +1086,7 @@ async function checkStudio(page: Page, story: (typeof stories)[number]) {
   await page.screenshot({ path: resolve(out, "failed.png") });
   await gameFile.evaluate((change) => change("good"));
   await button(t("app.gameStudio.issue")).click();
-  await log.getByText(t("app.gameStudio.issuePrompt"), { exact: true }).waitFor();
+  await log.getByText(t("app.gameStudio.issue"), { exact: true }).waitFor();
   await log.locator(".studio-message").nth(3).waitFor();
   await score.waitFor();
   assert.equal(await button(t("app.gameStudio.issue")).count(), 0);
@@ -1083,7 +1099,7 @@ async function checkStudio(page: Page, story: (typeof stories)[number]) {
   const ordinary = await page.locator("body").innerText();
   for (const text of [rocket, fox, firstDraft, followUp]) assert.ok(!ordinary.includes(text));
   assert.equal(await page.locator(".game-player").count(), 0);
-  await rail(t("app.rail.gameStudio")).click();
+  await openRailPage(page, t("app.rail.gameStudio"));
   await log.getByText(followUp, { exact: true }).waitFor();
   await switchProject(rocket);
   assert.equal(await editor.innerText(), firstDraft);
@@ -1118,7 +1134,7 @@ async function checkStudio(page: Page, story: (typeof stories)[number]) {
   await delayed.dispose();
   assert.equal(await studio.count(), 0);
   assert.ok(!(await page.locator("body").innerText()).includes(t("app.gameStudio.farm")));
-  await rail(t("app.rail.gameStudio")).click();
+  await openRailPage(page, t("app.rail.gameStudio"));
   await log.getByText(t("app.gameStudio.starterReady"), { exact: true }).waitFor();
   assert.equal(await pageName.innerText(), farm);
   report.checks.push("A late response selects the new project.");
@@ -1297,9 +1313,14 @@ async function checkStudio(page: Page, story: (typeof stories)[number]) {
     await chooseServer("OpenBot team", "Research server");
     await page.locator(".studio-page").waitFor({ state: "detached" });
     assert.equal(await rail(t("app.rail.gameStudio")).count(), 0);
+    await rail(t("app.rail.more")).click();
+    await menuItem(t("app.rail.usage")).waitFor();
+    assert.equal(await menuItem(t("app.rail.gameStudio")).count(), 0);
+    await page.keyboard.press("Escape");
+    await menuItem(t("app.rail.usage")).waitFor({ state: "detached" });
     report.checks.push("A joined server that does not offer App Studio shows no App Studio button and no page.");
     await chooseServer("Research server", "Local");
-    await rail(t("app.rail.gameStudio")).click();
+    await openRailPage(page, t("app.rail.gameStudio"));
     await app(rocket).and(selectedApp).waitFor();
     assert.deepEqual(await appNames(), [rocket, farm]);
     report.checks.push("Servers with the same project IDs keep separate lists and selections.");

@@ -13,6 +13,7 @@ import { AUTOMATIC_DICTATION_LANGUAGE, useDictationLanguage } from "@/features/s
 import { ElevenLabsError, scribeToken } from "@/features/voice/model/elevenlabs";
 import { GroqError, transcribeWithGroq } from "@/features/voice/model/groq";
 import { returnPhoneAudioSoon } from "@/features/voice/model/phone-audio";
+import { setRecognizerLanguage } from "@/features/voice/model/recognition-language";
 import { type LocalRecognition, loadLocalRecognizer } from "@/features/voice/model/recognition-models";
 import { type ScribeFailure, ScribeRealtimeSession } from "@/features/voice/model/scribe-realtime";
 import { speechNative } from "@/features/voice/model/speech-native";
@@ -47,6 +48,7 @@ export type ModelRecognition = LocalRecognition | "elevenlabs" | "voice-server" 
 const LOCAL_MODEL_THREADS = 4;
 const WHISPER_ENGINES: readonly ModelRecognition[] = ["whisper-turbo", "lomasub-open"];
 const STOP_TIMEOUT_MS = {
+  tinyasr: 8_000,
   parakeet: 8_000,
   "parakeet-unified": 8_000,
   "qwen3-asr": 20_000,
@@ -108,7 +110,7 @@ interface CaptureSession {
   transcript: DictationTranscript;
   spoken: string;
   scribe: ScribeRealtimeSession | null;
-  recording: string[] | null;
+  recording: Uint8Array[] | null;
   audio: Uint8Array | null;
   spokeAt: number | null;
   early: { spokeAt: number; text: Promise<string> } | null;
@@ -127,7 +129,7 @@ interface CaptureSession {
   cutShort: boolean;
 }
 
-function showVoiceServerNotice(error: VoiceServerError, buttons?: AlertButton[]): void {
+function showSpeechServiceNotice(error: VoiceServerError | GroqError, buttons?: AlertButton[]): void {
   const text = currentText();
   showFailureAlert(
     error,
@@ -139,14 +141,11 @@ function showVoiceServerNotice(error: VoiceServerError, buttons?: AlertButton[])
 }
 
 function showTranscriptionFailure(failure: unknown, buttons?: AlertButton[]): void {
-  if (failure instanceof VoiceServerError) showVoiceServerNotice(failure, buttons);
+  if (failure instanceof VoiceServerError) showSpeechServiceNotice(failure, buttons);
   else if (failure instanceof GroqError && failure.code === "invalid-key")
     showNotice(groqKeyNotice, undefined, buttons);
+  else if (failure instanceof GroqError && failure.code === "refused") showSpeechServiceNotice(failure, buttons);
   else showNotice(dictationFailedNotice, failure, buttons);
-}
-
-function joinRecording(chunks: readonly string[]): Uint8Array {
-  return concatBytes(chunks.map(base64ToBytes));
 }
 
 function voiceServerLanguage(): string | null {
@@ -341,7 +340,7 @@ export function useModelDictation({
     (current: CaptureSession, spokeAt: number) => {
       if (!current.recording || current.early?.spokeAt === spokeAt) return;
       if (current.earlyCount >= EARLY_TRANSCRIPTIONS_PER_TURN) return;
-      const pcm = joinRecording(current.recording);
+      const pcm = concatBytes(current.recording);
       if (pcm.byteLength === 0) return;
       current.earlyCount += 1;
       const text = transcriber(current.engine)(pcm, voiceServerLanguage(), current.abort.signal);
@@ -379,7 +378,7 @@ export function useModelDictation({
       module.addListener("onCaptureAudio", ({ pcm }) => {
         if (owner !== id || !session.current?.native) return;
         session.current.scribe?.append(pcm);
-        session.current.recording?.push(pcm);
+        session.current.recording?.push(base64ToBytes(pcm));
       }),
       module.addListener("onCaptureText", ({ text, final, settled }) => {
         const current = session.current;
@@ -418,7 +417,7 @@ export function useModelDictation({
         if (error) current.cutShort = true;
         if (current.scribe) void current.scribe.finish().then(() => session.current === current && settle());
         else if (current.recording) {
-          const pcm = joinRecording(current.recording);
+          const pcm = concatBytes(current.recording);
           const early = current.early?.spokeAt === current.spokeAt ? current.early.text : null;
           current.recording = [];
           if (pcm.byteLength === 0 || (current.wasSplit && current.spokeAt === null)) {
@@ -501,6 +500,7 @@ export function useModelDictation({
             if (!useVoiceSettings.getState().hasGroqKey) throw new GroqError("invalid-key");
           } else if (engine !== "elevenlabs") {
             current.loading = true;
+            setRecognizerLanguage(engine, useDictationLanguage.getState().value);
             current.ready = loadLocalRecognizer(engine, LOCAL_MODEL_THREADS)
               .then(
                 () => null,
@@ -544,7 +544,7 @@ export function useModelDictation({
           settle();
           if (error instanceof ElevenLabsError)
             showNotice(SCRIBE_NOTICES[error.code], { reference: referenceFrom("speech", error.code) });
-          else if (error instanceof VoiceServerError) showVoiceServerNotice(error);
+          else if (error instanceof VoiceServerError) showSpeechServiceNotice(error);
           else if (error instanceof GroqError && error.code === "invalid-key") showNotice(groqKeyNotice);
           else if (error instanceof CodedError && error.code === "ERR_CAPTURE_PERMISSION")
             showNotice(microphoneOffNotice);

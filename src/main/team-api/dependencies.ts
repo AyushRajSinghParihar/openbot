@@ -171,6 +171,8 @@ type TeamApiAgentMethods = Pick<
   | "listConversationReads"
   | "generateProfile"
   | "askSideQuestion"
+  | "prepareScreenAssistant"
+  | "screenAssistantStep"
   | "saveSkillSuggestion"
   | "withdrawFeedback"
   | "saveProfile"
@@ -204,6 +206,7 @@ type TeamApiAgentMethods = Pick<
   | "resolveAvatar"
   | "readConversation"
   | "readConversationFor"
+  | "readConversationHeaderFor"
   | "readConversationMetadataFor"
   | "readConversationPageFor"
   | "searchConversationMessages"
@@ -262,6 +265,7 @@ export type TeamApiAgents = TeamApiAgentMethods & {
   studioHistory?: AgentService["studioHistory"];
   runningTurnSteps?: AgentService["runningTurnSteps"];
   studioShare?: AgentService["studioShare"];
+  studioApp?: AgentService["studioApp"];
   routineCalendarRows?: AgentService["routineCalendarRows"];
   followUps?: Pick<
     AgentService["followUps"],
@@ -360,6 +364,7 @@ export type TeamApiSignInRelay = Pick<
   | "startProvider"
   | "startProviderAccount"
   | "startLink"
+  | "startEmail"
   | "status"
   | "complete"
   | "cancel"

@@ -1,9 +1,10 @@
 import { ACCOUNT_LIVE_BROWSER_PATH, ACCOUNT_LIVE_PATH, hostLiveHostId } from "@openbot/contracts/account-live";
 import { Effect, Exit, Result } from "effect";
 import { routeRequest as routeHostedSiteRequest } from "../../../site-router/src/index";
+import type { LiveBindings } from "../../../site-router/src/live-route";
 import { passkeyWalletHostResponse } from "../lib/near-sign-csp";
 import { OPENBOT_SITE_URL } from "../lib/site-metadata";
-import { checkAccessToken, isAccessToken } from "./access-tokens";
+import { checkAccessToken, isAccessToken, withRequestAccessTokenCache } from "./access-tokens";
 import { sendAccountActivitySnapshots } from "./account-activity";
 import { createAccountAnalytics, createAccountEventDelivery } from "./account-analytics";
 import { createAccountDeletion } from "./account-deletion-runtime";
@@ -43,12 +44,13 @@ import {
   tickHostD1,
   withHostD1Truth,
 } from "./host-d1";
-import { retryPendingHostTruthSyncs, sweepPendingHostTruth } from "./host-truth";
+import { hostTruthOwnerReader, retryPendingHostTruthSyncs, sweepPendingHostTruth } from "./host-truth";
 import { createHostedBilling } from "./hosted-billing";
 import { createHostedPoolAlert } from "./hosted-pool-alert";
 import { readHostedPool } from "./hosted-pool-snapshot";
 import type { HostedServerBindings } from "./hosted-server-service";
 import { HostedSiteService } from "./hosted-site-service";
+import { sweepLicenseSeats } from "./license-seats";
 import { checkMailReputation } from "./mail-reputation-alert";
 import { enforceMarketplaceIngress, MarketplaceRateLimitError } from "./marketplace-request-policy";
 import { mediaGatewayFromBinding } from "./media-gateway";
@@ -261,13 +263,15 @@ export function createWorkerHandler(
     async fetch(request: Request, workerBindings: WorkerFetchBindings, context?: WorkerExecutionContext) {
       if (context) reportObjectCallFailures(workerBindings, context);
       const runAttempt = (attemptRequest: Request) =>
-        withRequestContinent(attemptRequest, () =>
-          withRequestAuthEventLeases(() =>
-            withD1RequestSession(
-              attemptRequest,
-              workerBindings.DB,
-              () => handleFetch(attemptRequest, workerBindings, context),
-              workerBindings.HOST_DB,
+        withRequestAccessTokenCache(() =>
+          withRequestContinent(attemptRequest, () =>
+            withRequestAuthEventLeases(() =>
+              withD1RequestSession(
+                attemptRequest,
+                workerBindings.DB,
+                () => handleFetch(attemptRequest, workerBindings, context),
+                workerBindings.HOST_DB,
+              ),
             ),
           ),
         );
@@ -582,7 +586,23 @@ function tickAnalytics(bindings: AnalyticsBindings) {
 }
 
 const tickCreditHolds = Effect.fn("CreditHolds.tick")(function* (
-  bindings: AnalyticsBindings & HostD1ModeBindings & { MEDIA_GATEWAY?: Fetcher | undefined },
+  bindings: AnalyticsBindings &
+    HostD1ModeBindings &
+    Partial<
+      Pick<
+        WorkerBindings,
+        | "HOST_STATE"
+        | "HOST_TRUTH_MODE"
+        | "HOST_TRUTH_SAMPLE"
+        | "HOST_TRUTH_READ_WAIT_MS"
+        | "HOST_TRUTH_SOURCE"
+        | "TICKET_TRUTH_MODE"
+        | "TRUTH_COUNTERS"
+        | "TRUTH_COUNTER_SINK"
+        | "TRUTH_LOCAL_CACHE"
+        | "TRUTH_LOCAL_CACHE_TTL_S"
+      >
+    > & { MEDIA_GATEWAY?: Fetcher | undefined },
   now: number,
 ) {
   const { analytics, flush } = tickAnalytics(bindings);
@@ -593,6 +613,7 @@ const tickCreditHolds = Effect.fn("CreditHolds.tick")(function* (
     gateway: mediaGatewayFromBinding(bindings.MEDIA_GATEWAY),
     now: () => now,
     analytics,
+    hostOwner: hostTruthOwnerReader(bindings),
   })
     .sweep()
     .pipe(Effect.ensuring(flush));
@@ -602,21 +623,73 @@ const tickCreditHolds = Effect.fn("CreditHolds.tick")(function* (
 });
 
 const tickCreditGrants = Effect.fn("CreditGrants.tick")(function* (
-  bindings: AnalyticsBindings & HostD1ModeBindings & Pick<WorkerBindings, "TOKEN_OWNER_READS">,
+  bindings: AnalyticsBindings &
+    HostD1ModeBindings &
+    RemoteAuthEventBindings &
+    Partial<Pick<WorkerBindings, HostedServerTickBindingKey>> &
+    Partial<
+      Pick<
+        WorkerBindings,
+        | "TOKEN_OWNER_READS"
+        | "HOST_STATE"
+        | "HOST_TRUTH_MODE"
+        | "HOST_TRUTH_SAMPLE"
+        | "HOST_TRUTH_READ_WAIT_MS"
+        | "HOST_TRUTH_SOURCE"
+        | "TICKET_TRUTH_MODE"
+        | "TRUTH_COUNTERS"
+        | "TRUTH_COUNTER_SINK"
+        | "TRUTH_LOCAL_CACHE"
+        | "TRUTH_LOCAL_CACHE_TTL_S"
+      >
+    >,
   now: number,
 ) {
   const { analytics, flush } = tickAnalytics(bindings);
-  const result = yield* new CreditGrants({
+  const authEvents: Effect.Effect<void, RemoteFailure>[] = [];
+  const flushAuthEvents = Effect.suspend(() =>
+    Effect.forEach(
+      authEvents,
+      (delivery) =>
+        delivery.pipe(Effect.catch(() => Effect.sync(() => console.warn("Remote auth event delivery failed.")))),
+      { discard: true },
+    ),
+  );
+  const seats = yield* sweepLicenseSeats({
     database: bindings.DB,
     hosts: hostD1Rows(bindings),
-    billing: billingD1(bindings),
-    now: () => now,
-    analytics,
-    replicaOwnerReads: tokenOwnerReadsOn(bindings),
-  })
-    .sweep()
-    .pipe(Effect.ensuring(flush));
-  if (Object.values(result).some(Boolean)) console.info("Credit grant sweep completed.", result);
+    now,
+  });
+  if (seats.licenses > 0 || seats.deleted > 0) console.info("License seat sweep completed.", seats);
+  const remote =
+    bindings.REMOTE_TICKET_PRIVATE_JWK && bindings.REMOTE_TICKET_PUBLIC_JWKS && bindings.REMOTE_TICKET_KEY_ID
+      ? new RemoteControlPlane(bindings, {
+          schedule: (delivery) => {
+            authEvents.push(delivery);
+          },
+        })
+      : null;
+  yield* Effect.gen(function* () {
+    if (remote) {
+      const guests = yield* remote.sweepGuestMemberships().pipe(
+        Effect.catch(() => {
+          console.warn("Guest membership sweep failed.");
+          return Effect.succeed({ checked: 0, revoked: 0 });
+        }),
+      );
+      if (guests.revoked > 0) console.info("Guest membership sweep completed.", guests);
+    }
+    const result = yield* new CreditGrants({
+      database: bindings.DB,
+      hosts: hostD1Rows(bindings),
+      billing: billingD1(bindings),
+      now: () => now,
+      analytics,
+      replicaOwnerReads: tokenOwnerReadsOn(bindings),
+      hostOwner: hostTruthOwnerReader(bindings),
+    }).sweep();
+    if (Object.values(result).some(Boolean)) console.info("Credit grant sweep completed.", result);
+  }).pipe(Effect.ensuring(Effect.all([flush, flushAuthEvents], { concurrency: "unbounded", discard: true })));
 });
 
 const tickCreditBalanceSnapshots = Effect.fn("CreditBalanceSnapshots.tick")(function* (
@@ -763,6 +836,7 @@ function tickHostedServers(
       removeHost: (ownerUserId, hostId) => remote.deleteHost(ownerUserId, hostId),
       planChanged: (hostId) => remote.planChanged(hostId),
       licenseChanged: (userId) => remote.licenseChanged(userId),
+      seatChanged: (userId) => remote.accountLicenseChanged(userId),
       schedule: (send) => sends.push(send),
     }).hosting.tick(now);
     return result;
@@ -848,7 +922,7 @@ function tickAccountDeletion(
 
 function serveLocalHostedSite(
   request: Request,
-  bindings: Partial<Pick<WorkerBindings, "SITES" | "SITE_LOCAL_ORIGIN">>,
+  bindings: Partial<Pick<WorkerBindings, "SITES" | "SITE_LOCAL_ORIGIN">> & LiveBindings,
 ) {
   if (!bindings.SITES || !bindings.SITE_LOCAL_ORIGIN) return Effect.succeed(null);
   const requestUrl = new URL(request.url);
@@ -867,9 +941,17 @@ function serveLocalHostedSite(
   hostedUrl.protocol = "https:";
   hostedUrl.hostname = `${label}.openbot.site`;
   hostedUrl.port = "";
+  const headers = new Headers(request.headers);
+  if (headers.get("Origin") === requestUrl.origin) headers.set("Origin", hostedUrl.origin);
+  const { SITES, LIVE_ENABLED, LIVE_SITES, LIVE_ROOMS } = bindings;
   return routeHostedSiteRequest(
-    new Request(hostedUrl, request),
-    { SITES: bindings.SITES, SITE_SERVE_ENABLED: "true", ACCOUNT_ORIGIN: configuredOrigin.origin },
+    new Request(new Request(hostedUrl, request), { headers }),
+    {
+      SITES,
+      SITE_SERVE_ENABLED: "true",
+      ACCOUNT_ORIGIN: configuredOrigin.origin,
+      ...(LIVE_ENABLED && LIVE_SITES && LIVE_ROOMS ? { LIVE_ENABLED, LIVE_SITES, LIVE_ROOMS } : {}),
+    },
     Date.now(),
   );
 }
