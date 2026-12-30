@@ -290,6 +290,7 @@ export interface AcpFlavor {
   unsentBackgroundTurns?: true;
   steeringTellsRunningTurn?: true;
   modelResponseId?(notification: SessionNotification): string | null;
+  modelResponseEnd?(method: string, params: DynamicRecord): string | null;
   backgroundJobTurns?: true;
   backgroundTurnsSentSince?: { tasks: string; jobs: string };
   unsentTaskTurns?: AcpTaskTurns;
@@ -532,6 +533,13 @@ function grokModelResponseId({ _meta }: SessionNotification): string | null {
   return isRecord(_meta) && typeof _meta.streamStartMs === "number" ? String(_meta.streamStartMs) : null;
 }
 
+function grokModelResponseEnd(method: string, params: DynamicRecord): string | null {
+  if (method.replace(/^_/u, "") !== "x.ai/session_notification") return null;
+  const { sessionId, update } = params;
+  if (!isRecord(update) || update.sessionUpdate !== "response_completed") return null;
+  return typeof sessionId === "string" ? sessionId : null;
+}
+
 const GROK_ASKS_OPENBOT = {
   method: "_x.ai/yolo_mode_changed",
   params: { yolo_mode: false, auto_mode: false },
@@ -542,6 +550,7 @@ export const GROK_ACP_FLAVOR: AcpFlavor = {
   reopenKeepsPrompts: true,
   streamAnswerBeforePromptReturns: true,
   modelResponseId: grokModelResponseId,
+  modelResponseEnd: grokModelResponseEnd,
   mediaTools: { kind: grokMediaKind, item: grokMediaItem, permitted: grokMediaToolKind },
   promptUsage: (response) => (isRecord(response._meta) && isRecord(response._meta.usage) ? response._meta.usage : null),
   emptyAnswerError: /\bempty response from model\b/u,
