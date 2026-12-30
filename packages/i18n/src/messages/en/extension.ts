@@ -61,6 +61,10 @@ export const messages = defineMessages("extension", {
   "extension.chat.loadFailed": "Could not load this chat.",
   "extension.chat.sendFailed": "The message was not sent.",
   "extension.chat.queued": "Queued",
+  "extension.browserStep.title": "{name} is waiting for you",
+  "extension.browserStep.body": "Open this chat on openbot.run and finish the browser step there.",
+  "extension.browserStep.desktopBody":
+    "This site does not accept a sign-in from the server. Open this chat in the OpenBot desktop app on your computer, and sign in there.",
   "extension.chat.sendNowFailed": "The message could not be sent now. The agent gets it when it finishes.",
   "extension.chat.dictation.start": "Dictate message",
   "extension.chat.dictation.stop": "Stop dictation",
@@ -99,6 +103,7 @@ export const messages = defineMessages("extension", {
     "Your X agent will not get this reply, because the extension cannot use your server now. Click the OpenBot icon to see why.",
   "extension.x.message.empty": "Read this post from X.",
   "extension.x.message.answering": "The post that I answer on X:",
+  "extension.x.message.unread": "This message does not have the content of the post that I answer on X.",
   "extension.x.message.before": "Earlier in the conversation:",
   "extension.x.message.after": "The author continues:",
   "extension.x.message.article": "Article:",

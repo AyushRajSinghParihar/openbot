@@ -2,6 +2,7 @@ import { isAgentProvider } from "@openbot/contracts/agent-providers";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import {
   FIXED_AGENT_SKILL_LIMIT,
+  isAgentBackupModelChoice,
   isAgentImportKey,
   isAgentTaskLimit,
   isAvatarHue,
@@ -51,6 +52,7 @@ const Routine = Schema.Struct({
   runIn: Schema.optionalKey(Schema.Literals(ROUTINE_RUN_PLACES)),
   checkScript: Schema.optionalKey(guarded(isRoutineCheckScriptName)),
   endsAt: Schema.optionalKey(guarded(isRoutineEndTime)),
+  model: Schema.optionalKey(guarded(isAgentBackupModelChoice)),
   runs: Schema.optionalKey(Schema.Array(Schema.Unknown).check(Schema.isMaxLength(INPUT_LIMITS.routineRunsPage))),
 });
 
@@ -224,7 +226,7 @@ export interface TransferManifestFile {
   channels?: TransferChannel[];
   exporter?: string;
   serverPreferences?: TransferServerPreferences;
-  serverIdentity?: { name: string; logo: { path: string; mimeType: string } | null } | undefined;
+  serverIdentity?: { name?: string; logo: { path: string; mimeType: string } | null } | undefined;
   sharedSkills?: { slug: string; name: string; path: string; files: string[] }[];
   memberPreferences?:
     | {

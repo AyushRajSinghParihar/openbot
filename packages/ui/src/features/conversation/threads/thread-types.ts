@@ -43,6 +43,11 @@ export function threadBusy(thread: ThreadItem): boolean {
   return thread.liveMeeting === true || thread.status.kind === "working" || thread.status.kind === "waiting";
 }
 
+export interface FinishedThreadArchive {
+  threads: readonly { id: string; updatedAt: string }[];
+  onArchive: (ids: readonly string[]) => void;
+}
+
 export interface ThreadHeaderProps {
   threads: readonly ThreadItem[];
   tabs: readonly ThreadItem[];
@@ -58,10 +63,13 @@ export interface ThreadHeaderProps {
   onCloseToTheRight: (id: string) => void;
   onMove: (id: string, index: number) => void;
   onArchive?: ((id: string) => void) | undefined;
+  archiveFinished?: FinishedThreadArchive | undefined;
   onRestore: (id: string) => void;
   olderArchived?: { loading: boolean } | undefined;
   onShowOlderArchived?: (() => void) | undefined;
   onRename?: ((id: string, title: string) => void) | undefined;
+  renameRequest?: string | undefined;
+  onRenameStarted?: (() => void) | undefined;
   onDelete?: ((id: string) => void) | undefined;
   onMoveToSide?: ((id: string) => void) | undefined;
   agentId?: string | undefined;

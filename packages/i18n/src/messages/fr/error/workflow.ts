@@ -24,6 +24,7 @@ export const messages = {
   "error.workflow.handoffFailed": "OpenBot n’a pas pu envoyer cette étape à son agent.",
   "error.workflow.agentStepEnded": "Le message à l’agent a été supprimé avant sa réponse.",
   "error.workflow.agentStepStopped": "L’agent s’est arrêté avant de répondre à cette étape. Relancez l’étape.",
+  "error.workflow.questionClosed": "La question de cette étape s’est fermée avant toute réponse. Relancez l’étape.",
   "error.workflow.conditionUnclear": "Le modèle n’a pas répondu oui ou non.",
   "error.workflow.answerInvalid":
     "La réponse n’avait pas les champs demandés par cette étape : {fields}. Relancez l’étape.",
@@ -51,6 +52,8 @@ export const messages = {
     "Une étape de modèle ne lit que les images PNG, JPEG, GIF et WebP. Connectez une image de l’un de ces types.",
   "error.workflow.modelUnavailable":
     "Le modèle de cette étape n’est pas disponible. Choisissez un autre modèle pour cette étape.",
+  "error.workflow.providerNoSteps":
+    "{provider} ne peut pas exécuter les étapes d’un workflow. Choisissez un modèle d’un autre fournisseur pour cette étape.",
   "error.workflow.providerBusy": "Le fournisseur est occupé. Attendez quelques minutes, puis relancez l’étape.",
   "error.workflow.providerOffline":
     "OpenBot n’a pas pu joindre le fournisseur. Vérifiez la connexion internet, puis relancez l’étape.",
@@ -111,6 +114,10 @@ export const messages = {
     "Le serveur de messagerie a refusé l’e-mail. Vérifiez les adresses et la taille de l’e-mail.",
   "error.workflow.emailUncertain":
     "L’e-mail s’est arrêté en route. Il a peut-être été envoyé. Regardez dans le dossier Envoyés avant de réessayer.",
+  "error.workflow.emailSecretDraft":
+    "OpenBot n’a pas envoyé l’e-mail, car il contient un mot de passe ou une clé enregistrés. L’e-mail est dans les Brouillons, avec [redacted] à cet endroit. Vérifiez le brouillon et envoyez-le de là.",
+  "error.workflow.emailSecretNoDraft":
+    "OpenBot n’a pas envoyé l’e-mail, car il contient un mot de passe ou une clé enregistrés. OpenBot n’a pas non plus pu enregistrer de brouillon. Retirez le mot de passe ou la clé du workflow, puis réessayez.",
   "error.workflow.emailDisabled":
     "L’e-mail est désactivé sur ce serveur. Un propriétaire ou un administrateur peut l’activer dans les paramètres du serveur.",
   "error.workflow.outputConnectionOff":
@@ -130,6 +137,8 @@ export const messages = {
   "error.workflow.githubRepositoryMissing": "Choisissez un dépôt pour cette sortie.",
   "error.workflow.githubItemMissing":
     "Cette sortie n’a ni issue ni pull request. Lancez l’exécution depuis un événement GitHub, ou mettez le numéro dans son entrée.",
+  "error.workflow.githubItemOtherRepository":
+    "L’événement GitHub vient de {eventRepository}, mais cette sortie utilise {repository}. Réglez son dépôt sur « Comme le déclencheur », ou mettez le numéro dans son entrée.",
   "error.workflow.githubPullRequestOnly": "Cette action ne fonctionne que sur les pull requests.",
   "error.workflow.githubTextMissing": "Cette sortie n’a aucun texte à envoyer. Connectez une étape qui l’écrit.",
   "error.workflow.githubEventText":

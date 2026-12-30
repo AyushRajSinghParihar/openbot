@@ -9,6 +9,9 @@ export const messages = {
   "error.remote.controlSessionNotFound": "Sessie voor bediening op afstand niet gevonden.",
   "error.remote.controlNotAllowed": "De eigenaar van deze computer staat je rol niet toe om hem te bedienen.",
   "error.remote.controlDeclined": "De persoon bij deze computer heeft bediening op afstand niet toegestaan.",
+  "error.remote.controlAskUnavailable":
+    "Deze server heeft geen venster om de vraag te tonen, dus hij kan niet vragen vóór bediening op afstand.",
+  "error.remote.controlAskLocalOnly": "Alleen de persoon bij deze computer kan deze vraag uitzetten.",
   "error.remote.testRuntimeUpdate": "Werk de macOS-runtime voor extern bureaublad bij om deze test uit te voeren.",
   "error.remote.testOtherSessions": "Beëindig andere sessies van extern bureaublad voordat je een test start.",
   "error.remote.testPermissions": "Controleer de toestemmingen en de GUI-sessie op de host voordat je de test start.",
@@ -132,6 +135,8 @@ export const messages = {
   "error.remote.tooManyStreams": "Er zijn te veel streams van de host open.",
   "error.remote.streamSocketFailed": "De streamsocket van de host is mislukt.",
   "error.remote.signalRecoveryFailed": "Herstel van Remote Signal is mislukt.",
+  "error.remote.hostConnectionServiceTimeout":
+    "Deze computer kon niet op tijd verbinding maken met de verbindingsdienst van OpenBot. Controleer de internetverbinding, vpn of proxy en probeer het opnieuw.",
   "error.remote.signalTimeout": "De verbinding met Remote Signal duurde te lang.",
   "error.remote.serverConnectionReplaced": "De serververbinding is vervangen.",
   "error.remote.selectedServerOffline": "De gekozen server is offline.",
@@ -182,6 +187,7 @@ export const messages = {
   "error.remote.attachmentBusy": "Wacht tot de huidige bijlage klaar is.",
   "error.remote.attachmentChanged": "Het bestand is gewijzigd of niet beschikbaar. Selecteer het opnieuw.",
   "error.remote.uploadTimeout": "Het uploaden van de bijlage duurde te lang.",
+  "error.remote.uploadStopped": "Het uploaden is gestopt. Controleer de verbinding en probeer het opnieuw.",
   "error.remote.hostSessionActive": "De host heeft al een actieve externe sessie.",
   "error.remote.tooManyConnections": "Te veel actieve externe verbindingen.",
   "error.remote.serverRequestFailed": "Het verzoek aan de server is mislukt.",
@@ -221,10 +227,14 @@ export const messages = {
   "error.remote.directoryTimeout": "De OpenBot-service reageerde niet op tijd. Probeer het opnieuw.",
   "error.remote.inviteAlreadyUsed": "Deze uitnodiging is al gebruikt. Vraag om een nieuwe uitnodiging.",
   "error.remote.inviteNotFound": "Deze uitnodiging bestaat niet of is verlopen. Vraag om een nieuwe uitnodiging.",
-  "error.remote.licenseUsersFull":
-    "De licentie van de eigenaar van de server heeft geen vrije gebruiker. Vraag de eigenaar om een gebruiker aan de licentie toe te voegen.",
   "error.remote.memberLimitReached":
     "Deze host heeft het maximumaantal leden bereikt. Vraag de eigenaar om ruimte te maken.",
+  "error.remote.organizationLicenseNeeded":
+    "Deze server hoort bij een organisatie. Vraag een beheerder van de organisatie om deze persoon uit te nodigen.",
+  "error.remote.organizationLicensesFull":
+    "Alle licenties van de organisatie zijn in gebruik. Vraag de eigenaar om een licentie toe te voegen.",
+  "error.remote.organizationMembersOnly":
+    "Deze server hoort bij een organisatie. Vraag de eigenaar of een beheerder om een licentie om deel te nemen.",
   "error.remote.hostNotRegistered": "Deze host is niet meer geregistreerd bij de OpenBot-service.",
   "error.remote.membershipEnded": "Je bent geen lid meer van deze host. Vraag de eigenaar om een nieuwe uitnodiging.",
   "error.remote.membershipChanged":
@@ -243,12 +253,13 @@ export const messages = {
   "error.remote.ownerTransferInvalid":
     "Deze eigendomsoverdracht is niet meer beschikbaar. Vraag de eigenaar om hem opnieuw te sturen.",
   "error.remote.channelsUnsupported": "Werk deze desktopserver bij om kanalen te gebruiken.",
-  "error.remote.channelDeleteUnsupported": "Werk deze desktopserver bij om kanalen te verwijderen.",
   "error.remote.historyRefreshFailed": "Het bericht is verstuurd, maar de chatgeschiedenis kon niet worden vernieuwd.",
   "error.remote.taskHistoryRefreshFailed": "De taak is gewijzigd, maar de chatgeschiedenis kon niet worden vernieuwd.",
   "error.remote.serverNotLoaded": "OpenBot kon de server niet laden. Probeer het opnieuw.",
   "error.remote.localServerNotStarted":
     "De server op deze computer is niet gestart. Probeer het opnieuw. Start hij niet, start OpenBot dan opnieuw op deze computer.",
+  "error.remote.localServerDatabaseDamaged":
+    "De gegevens van deze server zijn beschadigd, dus de server kan niet starten. OpenBot heeft de gegevens niet gewijzigd of verwijderd. Je andere servers werken nog. Kies Help > Meld een probleem om hulp te krijgen.",
   "error.remote.restoreConflict":
     "Sommige serverbestanden ontbreken of zijn gewijzigd. OpenBot kan de server niet veilig herstellen.",
   "error.remote.localServerShared":

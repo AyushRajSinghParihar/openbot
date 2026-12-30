@@ -44,6 +44,8 @@ export const messages = {
     "ב-OpenBot יש לפתוח את {marketplace}, אחר כך {apps}, אחר כך {name}, ולבחור {connect}.",
   "sitePage.connect.notOpened":
     "יש להפעיל את OpenBot ולנסות שוב. אם OpenBot אינו במחשב הזה, יש להוריד אותו ולחבר את {name} מהאפליקציה.",
+  "sitePage.connect.notOpenedCopy":
+    "אם OpenBot פתוח, בחרו 'העתקת הקישור' והדביקו את הקישור בחלון {name} ב-OpenBot. אם OpenBot לא מותקן במחשב הזה, הורידו אותו וחברו את {name} מהאפליקציה.",
   "sitePage.mcpReturn.sending": "שולחים את ההתחברות ל-OpenBot…",
   "sitePage.mcpReturn.sent": "הלשונית של OpenBot מסיימת את ההתחברות. אפשר לסגור את הלשונית הזו.",
   "sitePage.mcpReturn.pasteTitle": "יש לסיים את ההתחברות ב-OpenBot",
@@ -143,7 +145,7 @@ export const messages = {
     "סמל המתנה מסמן את המודלים המתאימים. הקרדיטים להצטרפות צריכים לכסות את מלוא עלות הבקשה. אי אפשר לשלב אותם עם קרדיטים שנרכשו או להעביר אותם לשרת.",
   "sitePage.credits.license": "חבילות ורישיונות",
   "sitePage.credits.licenseBody":
-    "אפשר לפתוח את ״קרדיטים״ באפליקציה ולרכוש חבילה לחשבון האישי או לשרת. בכל חודש רישיון Starter כולל {starter} קרדיטים. רישיון Team כולל {team} קרדיטים ל־{people} אנשים ועוד {extra} לכל אדם נוסף. תוקף הקרדיטים שלא נוצלו במסגרת הרישיון פג בכל חודש.",
+    "אפשר לפתוח את ״קרדיטים״ באפליקציה ולרכוש חבילה לחשבון האישי או לשרת. בכל חודש כל אדם עם רישיון מקבל {amount} קרדיטים. תוקף הקרדיטים של הרישיון שלא נוצלו פג בכל חודש.",
   "sitePage.credits.googleAppsBody":
     "בכניסה ל־Google דרך OpenBot, לרשות Gmail, יומן Google ו־Google Drive עומדות יחד {free} קריאות חינם בכל שרת מדי חודש. לאחר מכן קרדיט אחד מספיק ל־{perCredit} קריאות. ב־Gmail, כל חיפוש שרשורים או בקשה לרשימת הטיוטות נחשבים ל־{search} קריאות.",
   "sitePage.credits.unavailable": "מחירי המודלים אינם זמינים כרגע.",

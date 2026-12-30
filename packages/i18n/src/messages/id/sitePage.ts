@@ -48,6 +48,8 @@ export const messages = {
   "sitePage.connect.restartHint": "Di OpenBot, buka {marketplace}, lalu {apps}, lalu {name}, dan pilih {connect}.",
   "sitePage.connect.notOpened":
     "Jalankan OpenBot, lalu coba lagi. Jika OpenBot belum terpasang di komputer ini, unduh dan hubungkan {name} dari aplikasi.",
+  "sitePage.connect.notOpenedCopy":
+    "Jika OpenBot terbuka, pilih Salin tautan, lalu tempel tautannya di jendela {name} di OpenBot. Jika OpenBot belum terpasang di komputer ini, unduh dan hubungkan {name} dari aplikasi.",
   "sitePage.mcpReturn.sending": "Mengirim data masuk ke OpenBot…",
   "sitePage.mcpReturn.sent": "Tab OpenBot Anda akan menyelesaikan proses masuk. Anda dapat menutup tab ini.",
   "sitePage.mcpReturn.pasteTitle": "Selesaikan proses masuk di OpenBot",
@@ -175,7 +177,7 @@ export const messages = {
     "Cari ikon hadiah. Kredit pengguna baru harus cukup untuk membayar seluruh permintaan. Anda tidak dapat menggabungkannya dengan kredit berbayar atau memindahkannya ke server.",
   "sitePage.credits.license": "Paket dan lisensi",
   "sitePage.credits.licenseBody":
-    "Buka Kredit di aplikasi untuk membeli paket bagi Anda sendiri atau server. Setiap bulan, Starter menyertakan {starter} kredit. Team menyertakan {team} kredit untuk {people} orang, ditambah {extra} per orang tambahan. Kredit lisensi yang tidak digunakan kedaluwarsa setiap bulan.",
+    "Buka Kredit di aplikasi untuk membeli paket bagi Anda sendiri atau server. Setiap bulan, setiap orang dengan lisensi mendapatkan {amount} kredit. Kredit lisensi yang tidak digunakan kedaluwarsa setiap bulan.",
   "sitePage.credits.googleAppsBody":
     "Jika Anda masuk ke Google melalui OpenBot, Gmail, Google Kalender, dan Google Drive berbagi {free} panggilan gratis per server setiap bulan. Setelah itu, 1 kredit membayar {perCredit} panggilan. Di Gmail, setiap pencarian utas atau permintaan daftar draf dihitung sebagai {search} panggilan.",
   "sitePage.credits.unavailable": "Harga model untuk sementara tidak tersedia.",

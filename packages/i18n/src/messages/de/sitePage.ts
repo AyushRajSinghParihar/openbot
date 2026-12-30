@@ -49,6 +49,8 @@ export const messages = {
   "sitePage.connect.restartHint": "Öffne in OpenBot {marketplace}, dann {apps}, dann {name}, und wähle {connect}.",
   "sitePage.connect.notOpened":
     "Starte OpenBot und versuche es dann erneut. Wenn OpenBot nicht auf diesem Computer ist, lade es herunter und verbinde {name} in der App.",
+  "sitePage.connect.notOpenedCopy":
+    "Wenn OpenBot geöffnet ist, wähle „Link kopieren“ und füge den Link im {name}-Fenster in OpenBot ein. Wenn OpenBot nicht auf diesem Computer ist, lade es herunter und verbinde {name} in der App.",
   "sitePage.mcpReturn.sending": "Anmeldung wird an OpenBot gesendet…",
   "sitePage.mcpReturn.sent": "Dein OpenBot-Tab schließt die Anmeldung ab. Du kannst diesen Tab schließen.",
   "sitePage.mcpReturn.pasteTitle": "Anmeldung in OpenBot abschließen",
@@ -154,7 +156,7 @@ export const messages = {
     "Achte auf das Geschenksymbol. Deine Willkommenscredits müssen für die gesamte Anfrage reichen. Du kannst sie weder mit gekauften Credits kombinieren noch auf einen Server übertragen.",
   "sitePage.credits.license": "Pakete und Lizenzen",
   "sitePage.credits.licenseBody":
-    "Öffne in der App „Credits“, um ein Paket für dich oder einen Server zu kaufen. Starter enthält monatlich {starter} Credits. Team enthält {team} für {people} Personen und {extra} pro weiterer Person. Ungenutzte Lizenzcredits verfallen jeden Monat.",
+    "Öffne in der App „Credits“, um ein Paket für dich oder einen Server zu kaufen. Jede Person mit einer Lizenz erhält jeden Monat {amount} Credits. Ungenutzte Lizenz-Credits verfallen jeden Monat.",
   "sitePage.credits.googleAppsBody":
     "Bei der Google-Anmeldung über OpenBot teilen sich Gmail, Google Kalender und Google Drive pro Server monatlich {free} kostenlose Aufrufe. Danach erhältst du für 1 Credit {perCredit} Aufrufe. In Gmail zählen die Suche nach Unterhaltungen und das Abrufen der Entwurfsliste jeweils als {search} Aufrufe.",
   "sitePage.credits.unavailable": "Die Modellpreise sind vorübergehend nicht verfügbar.",

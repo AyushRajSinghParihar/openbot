@@ -61,6 +61,10 @@ export const messages = {
   "extension.chat.loadFailed": "ไม่สามารถโหลดแชทนี้ได้",
   "extension.chat.sendFailed": "ส่งข้อความไม่สำเร็จ",
   "extension.chat.queued": "อยู่ในคิว",
+  "extension.browserStep.title": "{name} กำลังรอคุณ",
+  "extension.browserStep.body": "เปิดแชทนี้บน openbot.run แล้วทำขั้นตอนในเบราว์เซอร์ให้เสร็จที่นั่น",
+  "extension.browserStep.desktopBody":
+    "เว็บไซต์นี้ไม่รับการลงชื่อเข้าใช้จากเซิร์ฟเวอร์ เปิดแชทนี้ในแอปเดสก์ท็อป OpenBot บนคอมพิวเตอร์ของคุณ แล้วลงชื่อเข้าใช้ที่นั่น",
   "extension.chat.sendNowFailed": "ส่งข้อความตอนนี้ไม่สำเร็จ เอเจนต์จะได้รับเมื่อทำงานเสร็จ",
   "extension.chat.dictation.start": "พูดเพื่อพิมพ์ข้อความ",
   "extension.chat.dictation.stop": "หยุดการพูดเพื่อพิมพ์",
@@ -95,6 +99,7 @@ export const messages = {
     "เอเจนต์ X ของคุณจะไม่ได้รับการตอบกลับนี้ เพราะตอนนี้ส่วนขยายใช้เซิร์ฟเวอร์ของคุณไม่ได้ คลิกไอคอน OpenBot เพื่อดูสาเหตุ",
   "extension.x.message.empty": "อ่านโพสต์นี้จาก X",
   "extension.x.message.answering": "โพสต์ที่ฉันตอบบน X:",
+  "extension.x.message.unread": "ข้อความนี้ไม่มีเนื้อหาของโพสต์ที่ฉันตอบบน X",
   "extension.x.message.before": "ก่อนหน้านี้ในบทสนทนา:",
   "extension.x.message.after": "ผู้เขียนเขียนต่อ:",
   "extension.x.message.article": "บทความ:",
