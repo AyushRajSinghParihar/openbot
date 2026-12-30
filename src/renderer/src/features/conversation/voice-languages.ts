@@ -3,10 +3,12 @@ import {
   multilingualVoiceModelId,
   type OpenBotDesktopApi,
   PREFERRED_VOICE_LANGUAGES_LIMIT,
+  type VoiceModelStatus,
   type VoiceSettings,
   type WhisperLanguage,
 } from "@openbot/contracts/ipc";
 import { liveVoiceLanguages } from "@openbot/contracts/team-protocol/live-voice-v1";
+import { toast } from "@openbot/ui";
 import { currentText } from "@openbot/ui/text";
 import { shownVoiceLanguage } from "../settings/voice-model-catalog";
 import { announceVoiceSettings } from "../settings/voice-settings-channel";
@@ -45,11 +47,35 @@ export function withSpokenLanguage(
   return [...new Set<WhisperLanguage>([language, ...(known ?? ["en"])])].slice(0, PREFERRED_VOICE_LANGUAGES_LIMIT);
 }
 
+export function tinyAsrInstalled(
+  settings: VoiceSettings,
+  phase: VoiceModelStatus["phase"] | undefined,
+  serverDictates: boolean,
+): boolean {
+  return settings.modelId === "tinyasr" && !serverDictates && (phase === "ready" || phase === "downloading");
+}
+
 export async function saveSpokenLanguage(
-  voice: Pick<OpenBotDesktopApi["voice"], "getSettings" | "setSettings">,
+  voice: Pick<
+    OpenBotDesktopApi["voice"],
+    "getSettings" | "setSettings" | "getServer" | "getModelStatus" | "downloadModel"
+  >,
   spoken: WhisperLanguage,
 ): Promise<void> {
-  const { modelId, language, preferredLanguages } = await voice.getSettings();
+  const [settings, server, before] = await Promise.all([
+    voice.getSettings(),
+    voice.getServer(),
+    voice.getModelStatus(),
+  ]);
+  const { modelId, language, preferredLanguages } = settings;
   await voice.setSettings({ modelId, language, preferredLanguages: withSpokenLanguage(spoken, preferredLanguages) });
   announceVoiceSettings();
+  if (!tinyAsrInstalled(settings, before.phase, server?.routes.dictation === true)) return;
+  try {
+    const status = await voice.getModelStatus();
+    if (status.modelId === "tinyasr" && status.phase === "missing") await voice.downloadModel({ modelId: "tinyasr" });
+  } catch (error) {
+    const { t, errorMessage } = currentText();
+    toast.error(errorMessage(error, t("settings.voice.downloadFailed")));
+  }
 }
