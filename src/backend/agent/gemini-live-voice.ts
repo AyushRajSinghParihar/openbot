@@ -10,6 +10,7 @@ import {
   type GeminiLiveLine,
   type GeminiLiveSession,
   type GeminiLiveStart,
+  LIVE_VOICE_APPROVAL_NOTICE,
 } from "@openbot/contracts/ipc";
 import { speechTextFromMarkdown } from "@openbot/contracts/speech-text";
 import { sourceText } from "@openbot/i18n/source";
@@ -55,6 +56,7 @@ const RELAY_INSTRUCTIONS =
   "If the result has no such first line, say the complete result word for word and nothing else: " +
   "do not shorten it, and do not change its form. " +
   "A call can get another result later: it is a new part of the answer, so say it too, and do not repeat an earlier part. " +
+  `When the complete result is "${LIVE_VOICE_APPROVAL_NOTICE}", say it in the user's language. ` +
   `Only when the complete result is ${GEMINI_LIVE_ANSWERED_MARK}, the result of another call has this answer: say nothing for it.`;
 
 const logger = createOpenBotLogger("gemini-live-voice");
@@ -99,6 +101,7 @@ export interface GeminiLiveVoiceHooks {
   earlierTurns(deliveryId: string): readonly string[];
   answer(agentId: string, turnId: string): string | null;
   turn(deliveryId: string): string | null;
+  waitingApprovals(agentId: string, taskId: string | null): readonly (string | number)[];
   emit(event: GeminiLiveEvent, memberId: string | null): void;
   redact(text: string): string;
   fetch?: GeminiLiveFetch;
@@ -121,6 +124,7 @@ interface PendingAsk {
   deliveryId: string | null;
   readonly words: string;
   readonly said: Set<string>;
+  approvalNotice?: { readonly callId: string; readonly cards: readonly (string | number)[] };
 }
 
 interface RequestAnswer {
@@ -204,7 +208,7 @@ export class GeminiLiveVoice {
       );
     const memberId = owner?.memberId ?? null;
     for (const session of [...this.#sessions.values()])
-      if ((session.owner?.memberId ?? null) === memberId) this.#end(session, null);
+      if ((session.owner?.memberId ?? null) === memberId) this.#end(session);
     const start = (this.#starts.get(memberId) ?? 0) + 1;
     this.#starts.set(memberId, start);
     const name = this.#hooks
@@ -255,6 +259,7 @@ export class GeminiLiveVoice {
       same.callId = input.callId;
       this.#asks.delete(same);
       this.#asks.add(same);
+      this.#tellWaitingApproval(same);
       return;
     }
     const pending: PendingAsk = { session, callId: input.callId, deliveryId: null, words, said: new Set() };
@@ -279,18 +284,29 @@ export class GeminiLiveVoice {
     if (!this.#asks.has(pending)) return;
     pending.deliveryId = sent.success;
     this.#settle();
+    this.#tellWaitingApproval(pending);
   });
 
   stop(sessionId: string, memberId: string | null = null): Effect.Effect<void> {
     return Effect.sync(() => {
       const session = this.#sessions.get(sessionId);
-      if (session && (session.owner?.memberId ?? null) === memberId) this.#end(session, null);
+      if (session && (session.owner?.memberId ?? null) === memberId) this.#end(session);
     });
   }
 
   observe(event: AgentEvent): void {
     if (this.#asks.size === 0) return;
     if (event.type === "queue-changed" || event.type === "turn-completed") this.#settle();
+    if (event.type !== "approval") return;
+    const { agentId, turnId } = event.approval;
+    for (const session of this.#sessions.values()) {
+      if (session.agentId !== agentId) continue;
+      const ask = [...this.#asks].findLast(
+        ({ session: asking, deliveryId }) =>
+          asking === session && deliveryId !== null && this.#hooks.turn(deliveryId) === turnId,
+      );
+      if (ask) this.#tellWaitingApproval(ask);
+    }
   }
 
   keepAnswerOf(turnId: string): void {
@@ -299,7 +315,7 @@ export class GeminiLiveVoice {
   }
 
   dispose(): void {
-    for (const session of [...this.#sessions.values()]) this.#end(session, null);
+    for (const session of [...this.#sessions.values()]) this.#end(session);
   }
 
   #settle(): void {
@@ -340,6 +356,16 @@ export class GeminiLiveVoice {
     }
   }
 
+  #tellWaitingApproval(ask: PendingAsk): void {
+    const { session, callId } = ask;
+    if (!session.earlyAnswers || !this.#asks.has(ask)) return;
+    const waiting = this.#hooks.waitingApprovals(session.agentId, session.taskId);
+    const told = ask.approvalNotice;
+    if (waiting.length === 0 || (told?.callId === callId && told.cards.some((card) => waiting.includes(card)))) return;
+    ask.approvalNotice = { callId, cards: waiting };
+    this.#sendResult(session, callId, true, LIVE_VOICE_APPROVAL_NOTICE, true);
+  }
+
   #answer(session: GeminiSession, callId: string, reply: LiveVoiceReply, more = false): void {
     const text = toolText({ ...reply, text: this.#hooks.redact(reply.text) }).slice(0, ANSWER_LIMIT);
     this.#sendResult(session, callId, reply.success, text, more);
@@ -353,10 +379,10 @@ export class GeminiLiveVoice {
     );
   }
 
-  #end(session: GeminiSession, error: string | null): void {
+  #end(session: GeminiSession): void {
     if (!this.#sessions.delete(session.id)) return;
     for (const ask of this.#asks) if (ask.session === session) this.#asks.delete(ask);
-    this.#hooks.emit({ type: "ended", sessionId: session.id, error }, session.owner?.memberId ?? null);
+    this.#hooks.emit({ type: "ended", sessionId: session.id, error: null }, session.owner?.memberId ?? null);
   }
 
   #token(

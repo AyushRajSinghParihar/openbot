@@ -8,11 +8,11 @@ import type { Duplex } from "node:stream";
 import type {
   RemoteDesktopCapabilities,
   RemoteDesktopDisplay,
-  RemoteDesktopIceServer,
   RemoteDesktopSession,
   RemoteDesktopSetupStatus,
   RemoteDesktopTestStatus,
 } from "@openbot/contracts/ipc";
+import type { IceServer } from "@openbot/contracts/signal-protocol/messages";
 import { TEAM_API_ROUTES } from "@openbot/contracts/team-api-routes";
 import { sourceText } from "@openbot/i18n/source";
 import { Context, Deferred, Effect, Exit, Fiber, Layer, Result, Schema, Scope } from "effect";
@@ -34,7 +34,7 @@ import {
 } from "./remote-desktop-runtime-artifact";
 import { remoteDesktopStreamWatchScript } from "./remote-desktop-stream-watch";
 import { MAX_PENDING_STREAM_BYTES, RemoteScreenStream, streamSettingsSchema } from "./remote-screen-stream";
-import { RemoteWorkflowError, remoteCall } from "./remote-service-effects";
+import { RemoteWorkflowError, remoteCall, toRemoteWorkflowError } from "./remote-service-effects";
 import { remoteViewerPage, VIEWER_PAGE_POLICY } from "./remote-viewer-page";
 import { refuseViewerRequest } from "./remote-viewer-refusal";
 import {
@@ -75,7 +75,7 @@ const viewerStateSchema = z.object({
 const requireModule = createRequire(import.meta.url);
 const webSockets: typeof Ws = requireModule(join(dirname(requireModule.resolve("ws/package.json")), "index.js"));
 
-export type RemoteScreenGatewayCreateRuntime = (
+type RemoteScreenGatewayCreateRuntime = (
   options: ConstructorParameters<typeof SunshineMoonlightRuntime>[0],
 ) => RemoteScreenRuntime;
 
@@ -92,7 +92,8 @@ interface RemoteScreenGatewayOptions {
   sessionDisconnected?: (() => boolean) | undefined;
   screenLocked?: (() => boolean) | undefined;
   wakeScreen?: (() => void) | undefined;
-  getIceServers: () => Effect.Effect<RemoteDesktopIceServer[], RemoteWorkflowError>;
+  holdDisplayAwake?: ((ended: () => void) => () => void) | undefined;
+  getIceServers: () => Effect.Effect<IceServer[], RemoteWorkflowError>;
   createRuntime?: RemoteScreenGatewayCreateRuntime;
   audit?: (event: RemoteScreenAuditEvent) => void;
   now?: () => number;
@@ -148,7 +149,7 @@ class ScreenDependencies extends Context.Service<
   ScreenDependencies,
   {
     credentials(): Effect.Effect<{ username: string; password: string }, RemoteWorkflowError>;
-    iceServers(): Effect.Effect<RemoteDesktopIceServer[], RemoteWorkflowError>;
+    iceServers(): Effect.Effect<IceServer[], RemoteWorkflowError>;
   }
 >()("openbot/main/ScreenDependencies") {
   static layer(options: RemoteScreenGatewayOptions) {
@@ -182,6 +183,7 @@ export class RemoteScreenGateway {
   #runtimeStopping: Fiber.Fiber<void, RemoteWorkflowError> | null = null;
   #setupCheck: Fiber.Fiber<RemoteDesktopSetupStatus, RemoteWorkflowError> | null = null;
   #startingSessions = 0;
+  #releaseDisplayHold: (() => void) | null = null;
   #testSessionId: string | null = null;
   #selectedDisplayId: string | null = null;
   #displaySwitching = false;
@@ -208,7 +210,7 @@ export class RemoteScreenGateway {
   }
 
   needsX11Session(): boolean {
-    return this.#linuxWithoutX11;
+    return this.#linuxWithoutX11 && Boolean(this.#options.runtimePaths);
   }
 
   readonly recheckScreenRecording = Effect.fn("RemoteScreenGateway.recheckScreenRecording")(
@@ -272,22 +274,14 @@ export class RemoteScreenGateway {
           const attempt0 = yield* Effect.gen({ self: this }, function* () {
             yield* this.#ensureRuntime();
             result.service = "allowed";
-            if (!this.#runtime?.checkSetup) {
+            const runtime = this.#runtime;
+            const checkSetup = runtime?.checkSetup;
+            if (!checkSetup) {
               result.message = sourceText("status.remote.setupUpdateRuntime");
-              return result;
+              return;
             }
             const attempt1 = yield* Effect.gen({ self: this }, function* () {
-              const runtime = this.#runtime;
-              const check = runtime?.checkSetup;
-              if (check)
-                Object.assign(
-                  result,
-                  yield* check
-                    .call(runtime)
-                    .pipe(
-                      Effect.mapError(({ cause }: RemoteDesktopOperationError) => new RemoteWorkflowError({ cause })),
-                    ),
-                );
+              Object.assign(result, yield* checkSetup.call(runtime).pipe(toRemoteWorkflowError));
               this.#reportScreenRecordingDenied(result.screenRecording === "blocked");
             }).pipe(Effect.result);
             if (Result.isFailure(attempt1)) {
@@ -306,7 +300,7 @@ export class RemoteScreenGateway {
           if (Result.isFailure(attempt0)) {
             result.service = "failed";
             result.message = sourceText("status.remote.setupServiceFailed");
-          } else if (attempt0.success !== undefined) return attempt0.success;
+          }
         }),
       () =>
         Effect.gen({ self: this }, function* () {
@@ -329,7 +323,9 @@ export class RemoteScreenGateway {
         return yield* new RemoteWorkflowError({
           cause: new RemoteScreenError(404, "session_expired", sourceText("error.remote.controlSessionNotFound")),
         });
-      if (this.#options.platform !== "darwin" || !this.#runtime?.test)
+      const runtime = this.#runtime;
+      const test = runtime?.test;
+      if (this.#options.platform !== "darwin" || !test)
         return yield* new RemoteWorkflowError({
           cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.testRuntimeUpdate")),
         });
@@ -341,7 +337,7 @@ export class RemoteScreenGateway {
         this.#testSessionId = sessionId;
         const attempt2 = yield* Effect.gen({ self: this }, function* () {
           const permissions = yield* (this.#runtime?.checkSetup?.() ?? Effect.succeed(undefined)).pipe(
-            Effect.mapError(({ cause }: RemoteDesktopOperationError) => new RemoteWorkflowError({ cause })),
+            toRemoteWorkflowError,
           );
           if (
             permissions?.screenRecording !== "allowed" ||
@@ -359,7 +355,7 @@ export class RemoteScreenGateway {
             });
           }
           const status = yield* (this.#runtime?.test?.("start") ?? Effect.succeed(undefined)).pipe(
-            Effect.mapError(({ cause }: RemoteDesktopOperationError) => new RemoteWorkflowError({ cause })),
+            toRemoteWorkflowError,
           );
           if (!status)
             return yield* new RemoteWorkflowError({
@@ -370,9 +366,7 @@ export class RemoteScreenGateway {
               cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.testPanelFailed")),
             });
           if (!this.#sessions.has(sessionId)) {
-            yield* (this.#runtime?.test?.("stop") ?? Effect.succeed(undefined)).pipe(
-              Effect.mapError(({ cause }: RemoteDesktopOperationError) => new RemoteWorkflowError({ cause })),
-            );
+            yield* (this.#runtime?.test?.("stop") ?? Effect.succeed(undefined)).pipe(toRemoteWorkflowError);
             this.#testSessionId = null;
             return yield* new RemoteWorkflowError({
               cause: new RemoteScreenError(404, "session_expired", sourceText("error.remote.controlSessionEnded")),
@@ -382,28 +376,19 @@ export class RemoteScreenGateway {
         }).pipe(Effect.result);
         if (Result.isFailure(attempt2)) {
           const error = attempt2.failure.cause;
-          yield* (this.#runtime?.test?.("stop") ?? Effect.succeed(undefined))
-            .pipe(Effect.mapError(({ cause }: RemoteDesktopOperationError) => new RemoteWorkflowError({ cause })))
-            .pipe(
-              Effect.tap(() =>
-                Effect.sync(() => {
-                  this.#testSessionId = null;
-                }),
-              ),
-            );
+          yield* (this.#runtime?.test?.("stop") ?? Effect.succeed(undefined)).pipe(toRemoteWorkflowError).pipe(
+            Effect.tap(() =>
+              Effect.sync(() => {
+                this.#testSessionId = null;
+              }),
+            ),
+          );
           return yield* new RemoteWorkflowError({ cause: error });
-        } else if (attempt2.success !== undefined) return attempt2.success;
+        }
+        return attempt2.success;
       }
       if (this.#testSessionId !== sessionId) return { active: false, mouse: false, keyboard: false, code: "" };
-      const runtime = this.#runtime;
-      const test = runtime?.test;
-      if (!test)
-        return yield* new RemoteWorkflowError({
-          cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.testRuntimeUpdate")),
-        });
-      const result = yield* test
-        .call(runtime, action)
-        .pipe(Effect.mapError(({ cause }: RemoteDesktopOperationError) => new RemoteWorkflowError({ cause })));
+      const result = yield* test.call(runtime, action).pipe(toRemoteWorkflowError);
       if (action === "stop") this.#testSessionId = null;
       return result;
     },
@@ -513,13 +498,11 @@ export class RemoteScreenGateway {
       this.#startingSessions += 1;
       return yield* Effect.acquireUseRelease(
         Effect.void,
-        () =>
-          Effect.gen({ self: this }, function* () {
-            return yield* this.#createSession(input);
-          }),
+        () => this.#createSession(input),
         () =>
           Effect.gen({ self: this }, function* () {
             this.#startingSessions -= 1;
+            this.#endIdleDisplayHold();
             if (this.#sessions.size === 0 && !this.#setupCheck && this.#startingSessions === 0)
               yield* this.#stopRuntime();
           }),
@@ -532,10 +515,30 @@ export class RemoteScreenGateway {
     this: RemoteScreenGateway,
   ) {
     const { screenLocked, wakeScreen } = this.#options;
-    if (!screenLocked?.()) return false;
+    if (!screenLocked?.()) {
+      wakeScreen?.();
+      return false;
+    }
     if (!wakeScreen) return true;
     return yield* macScreenStaysLocked({ locked: screenLocked, wake: wakeScreen });
   }).bind(this);
+
+  #holdDisplayAwake(): void {
+    const hold = this.#options.holdDisplayAwake;
+    if (this.#releaseDisplayHold || !hold) return;
+    let release: (() => void) | null = null;
+    release = hold(() => {
+      if (release !== null && this.#releaseDisplayHold === release) this.#releaseDisplayHold = null;
+    });
+    this.#releaseDisplayHold = release;
+  }
+
+  #endIdleDisplayHold(): void {
+    if (this.#sessions.size > 0 || this.#startingSessions > 0) return;
+    const release = this.#releaseDisplayHold;
+    this.#releaseDisplayHold = null;
+    release?.();
+  }
 
   readonly #createSession = Effect.fn("RemoteScreenGateway.createSession")(function* (
     this: RemoteScreenGateway,
@@ -547,14 +550,14 @@ export class RemoteScreenGateway {
         cause: new RemoteScreenError(429, "session_capacity_reached", sourceText("error.remote.sessionCapacity")),
       });
     }
-    if (this.#linuxWithoutX11) {
-      return yield* new RemoteWorkflowError({
-        cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.linuxNeedsX11")),
-      });
-    }
     if (!this.#options.runtimePaths) {
       return yield* new RemoteWorkflowError({
         cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.runtimeMissing")),
+      });
+    }
+    if (this.#linuxWithoutX11) {
+      return yield* new RemoteWorkflowError({
+        cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.linuxNeedsX11")),
       });
     }
     const macosUpdate = yield* this.#macosUpdateRequired();
@@ -564,6 +567,7 @@ export class RemoteScreenGateway {
         cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.windowsSessionDisconnected")),
       });
     }
+    if (this.#options.platform === "darwin") this.#holdDisplayAwake();
     if (this.#options.platform === "darwin" && (yield* this.#macScreenStaysLocked())) {
       return yield* new RemoteWorkflowError({
         cause: new RemoteScreenError(503, "host_unavailable", sourceText("error.remote.macScreenLocked")),
@@ -711,28 +715,24 @@ export class RemoteScreenGateway {
         });
       if (displayId === this.#selectedDisplayId) return;
       this.#displaySwitching = true;
-      return yield* Effect.acquireUseRelease(
-        Effect.void,
-        () =>
-          Effect.gen({ self: this }, function* () {
-            for (const session of this.#sessions.values()) {
-              session.snapshot.phase = "connecting";
-              session.snapshot.message = sourceText("status.remote.switchingMonitor");
-            }
-            yield* (this.#runtime?.selectDisplay(displayId) ?? Effect.void).pipe(
-              Effect.mapError(({ cause }: RemoteDesktopOperationError) => new RemoteWorkflowError({ cause })),
-            );
-            this.#selectedDisplayId = displayId;
-            for (const session of this.#sessions.values()) {
-              session.snapshot.selectedDisplayId = displayId;
-              if (session.clientSocket) session.clientSocket.close(4410, "display changed");
-              else session.stream?.close();
-            }
-          }),
-        () =>
+      return yield* Effect.gen({ self: this }, function* () {
+        for (const session of this.#sessions.values()) {
+          session.snapshot.phase = "connecting";
+          session.snapshot.message = sourceText("status.remote.switchingMonitor");
+        }
+        yield* (this.#runtime?.selectDisplay(displayId) ?? Effect.void).pipe(toRemoteWorkflowError);
+        this.#selectedDisplayId = displayId;
+        for (const session of this.#sessions.values()) {
+          session.snapshot.selectedDisplayId = displayId;
+          if (session.clientSocket) session.clientSocket.close(4410, "display changed");
+          else session.stream?.close();
+        }
+      }).pipe(
+        Effect.ensuring(
           Effect.sync(() => {
             this.#displaySwitching = false;
           }),
+        ),
       );
     },
     (operation) => this.#provide(operation),
@@ -939,9 +939,8 @@ export class RemoteScreenGateway {
       localServer?.close();
       localServer?.closeAllConnections();
       if (this.#testSessionId === id) {
-        yield* (this.#runtime?.test?.("stop") ?? Effect.succeed(undefined))
-          .pipe(Effect.mapError(({ cause }: RemoteDesktopOperationError) => new RemoteWorkflowError({ cause })))
-          .pipe(Effect.catch(() => Effect.void));
+        const stopTest = this.#runtime?.test?.("stop");
+        if (stopTest) yield* stopTest.pipe(Effect.ignore);
         this.#testSessionId = null;
       }
       this.#finishStreamStart(id);
@@ -953,6 +952,7 @@ export class RemoteScreenGateway {
       session.stream?.close();
       session.leftStream?.close();
       this.#audit(session, "ended", reason);
+      this.#endIdleDisplayHold();
       if (this.#sessions.size === 0 && !this.#setupCheck && this.#startingSessions === 0) yield* this.#stopRuntime();
     },
     (operation) => this.#provide(operation),
@@ -1075,13 +1075,9 @@ export class RemoteScreenGateway {
     this.#runtimeState = null;
     this.#testSessionId = null;
     if (!runtime) return;
-    const fiber = yield* Effect.forkIn(
-      runtime
-        .stop()
-        .pipe(Effect.mapError(({ cause }: RemoteDesktopOperationError) => new RemoteWorkflowError({ cause }))),
-      this.#scope,
-      { startImmediately: false },
-    );
+    const fiber = yield* Effect.forkIn(runtime.stop().pipe(toRemoteWorkflowError), this.#scope, {
+      startImmediately: false,
+    });
     this.#runtimeStopping = fiber;
     fiber.addObserver(() => {
       if (this.#runtimeStopping === fiber) this.#runtimeStopping = null;
@@ -1136,9 +1132,7 @@ export class RemoteScreenGateway {
       this.#runtime = runtime;
     }
     const runtime = this.#runtime;
-    this.#runtimeState = yield* runtime
-      .start()
-      .pipe(Effect.mapError(({ cause }: RemoteDesktopOperationError) => new RemoteWorkflowError({ cause })));
+    this.#runtimeState = yield* runtime.start().pipe(toRemoteWorkflowError);
     this.#selectedDisplayId = this.#runtimeState.selectedDisplayId;
     return this.#runtimeState;
   });

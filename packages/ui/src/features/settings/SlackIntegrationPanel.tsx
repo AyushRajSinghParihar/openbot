@@ -1,6 +1,7 @@
 import { DISCORD_ORCHESTRATOR_AVATAR } from "@openbot/contracts/discord-app";
 import type { MessagingConnection, MessagingPlatform, MessagingRole } from "@openbot/contracts/ipc";
 import { MESSAGING_LIMITS } from "@openbot/contracts/ipc";
+import { workspaceOrchestrator } from "@openbot/contracts/messaging-connections";
 import { SLACK_ORCHESTRATOR_AVATAR } from "@openbot/contracts/slack-app";
 import type { AppMessages, AppTextKey } from "@openbot/i18n";
 import {
@@ -61,15 +62,9 @@ import {
 import { type MessagingStatusProps, MessagingStatusRow } from "./MessagingStatusRow";
 import { channelReconnecting, createReconnectOffers } from "./messaging-reconnect";
 
-export type SlackIntegrationAgent = ChannelAgent;
-
 export type WorkspaceConnectResult = "connected" | "alreadyConnected" | "failed" | "notOpened";
 
 const CONNECT_LIMIT_MS = 10 * 60_000;
-
-export type SlackOrchestratorChoice = ChannelOrchestratorChoice;
-
-export type SlackOrchestratorModels = ChannelOrchestratorModels;
 
 export interface DiscordAccessControl {
   allowed: (workspaceId: string) => readonly MessagingRole[] | null;
@@ -80,17 +75,17 @@ export interface DiscordAccessControl {
 
 export interface SlackIntegrationPanelProps extends IntegrationPageSlots, MessagingStatusProps {
   platform?: WorkspacePlatform | undefined;
-  agents: SlackIntegrationAgent[];
+  agents: ChannelAgent[];
   connections: MessagingConnection[];
   busy: boolean;
-  models?: SlackOrchestratorModels | undefined;
+  models?: ChannelOrchestratorModels | undefined;
   onConnectWorkspace: () => Promise<WorkspaceConnectResult>;
   onFinishLink?: ((link: string) => Promise<boolean>) | undefined;
   onDisconnectWorkspace: (workspaceId: string) => void;
   onDisconnectAll: () => void;
   onReconnect: (workspaceId: string) => void;
   onSetEnabled: (workspaceId: string, enabled: boolean) => void;
-  onAddOrchestrator: (workspaceId: string, choice: SlackOrchestratorChoice | null) => void;
+  onAddOrchestrator: (workspaceId: string, choice: ChannelOrchestratorChoice | null) => void;
   hostName?: string | undefined;
   loadError?: string | null | undefined;
   onRetry?: (() => void) | undefined;
@@ -258,13 +253,6 @@ export function MessagingMark(props: { platform?: WorkspacePlatform | undefined 
   );
 }
 
-export function slackOrchestrator<Agent extends { id: string }>(
-  connection: MessagingConnection,
-  agents: readonly Agent[],
-): Agent | null {
-  return agents.find((agent) => agent.id === connection.orchestratorAgentId) ?? null;
-}
-
 export function messagingStateUnknown(props: {
   connections: readonly MessagingConnection[];
   loadError?: string | null | undefined;
@@ -280,7 +268,7 @@ export function slackIntegrationState(
 ): ChannelState {
   if (messagingStateUnknown({ connections, loadError })) return { ...UNKNOWN_STATUS, attention: 0, missingAgent: 0 };
   const text = messagingPlatformText(platform);
-  const missingAgent = connections.filter((connection) => !slackOrchestrator(connection, agents)).length;
+  const missingAgent = connections.filter((connection) => !workspaceOrchestrator(connection, agents)).length;
   return messagingChannelState(connections, missingAgent, {
     attention: text.statusAttention,
     connected: text.statusConnected,
@@ -299,7 +287,8 @@ export function SlackIntegrationPanel(props: SlackIntegrationPanelProps) {
     reconnects,
     before: new Set(props.connections.map((connection) => connection.workspaceId)),
   });
-  const needsAgent = () => props.connections.find((connection) => !slackOrchestrator(connection, props.agents)) ?? null;
+  const needsAgent = () =>
+    props.connections.find((connection) => !workspaceOrchestrator(connection, props.agents)) ?? null;
   const addAgentTarget = (): DialogTarget | null => {
     const connection = needsAgent();
     return connection ? { kind: "existing", workspaceId: connection.workspaceId } : null;
@@ -347,14 +336,14 @@ export function SlackIntegrationPanel(props: SlackIntegrationPanelProps) {
   const orchestrators = () => [
     ...new Map(
       props.connections.flatMap((connection) => {
-        const agent = slackOrchestrator(connection, props.agents);
+        const agent = workspaceOrchestrator(connection, props.agents);
         return agent ? [[agent.id, agent] as const] : [];
       }),
     ).values(),
   ];
   const disconnectDeletesOrchestrator = () => {
     const connection = disconnecting();
-    const agent = connection ? slackOrchestrator(connection, props.agents) : null;
+    const agent = connection ? workspaceOrchestrator(connection, props.agents) : null;
     return (
       agent !== null &&
       !props.connections.some(
@@ -737,17 +726,17 @@ export function SlackConnectDialog(props: {
   connection: MessagingConnection | null;
   agents: readonly { id: string }[];
   busy: boolean;
-  models?: SlackOrchestratorModels | undefined;
+  models?: ChannelOrchestratorModels | undefined;
   onConnectWorkspace: () => Promise<WorkspaceConnectResult>;
   onFinishLink?: ((link: string) => Promise<boolean>) | undefined;
-  onAddOrchestrator: (workspaceId: string, choice: SlackOrchestratorChoice | null) => void;
+  onAddOrchestrator: (workspaceId: string, choice: ChannelOrchestratorChoice | null) => void;
   onClose: () => void;
 }) {
   const { t } = useText();
   const text = () => messagingPlatformText(props.platform);
   const [waiting, setWaiting] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
-  const [choice, setChoice] = createSignal<SlackOrchestratorChoice | null>(null);
+  const [choice, setChoice] = createSignal<ChannelOrchestratorChoice | null>(null);
   let attempt = 0;
   let limit: ReturnType<typeof setTimeout> | undefined;
   const endAttempt = () => {
@@ -769,7 +758,7 @@ export function SlackConnectDialog(props: {
   const step = (): ConnectStep => {
     const connection = props.connection;
     if (!connection) return 0;
-    return slackOrchestrator(connection, props.agents) ? 2 : 1;
+    return workspaceOrchestrator(connection, props.agents) ? 2 : 1;
   };
   createEffect(step, (current) => {
     if (current === 0) return;

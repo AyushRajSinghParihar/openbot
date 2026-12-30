@@ -361,10 +361,6 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     }
   }
 
-  async function rename(agentId: string, id: string, title: string): Promise<void> {
-    await tasks.renameTask(agentId, id, title);
-  }
-
   const pendingDeletes = new Map<string, () => void>();
   const storedDeleteTimers = new Set<ReturnType<typeof setTimeout>>();
   onCleanup(() => {
@@ -708,7 +704,6 @@ export function createAgentThreadTabs(options: AgentThreadTabsOptions) {
     archiveFinished,
     restore,
     openRoutine,
-    rename,
     remove,
     send,
     sendDraft,
