@@ -151,8 +151,9 @@ export function useQuestionPrompt(
 
     function returnTypedAnswers(answers: Record<string, string[]>): void {
       const typed = questions.flatMap(({ id }) => {
+        if (!answers[id]) return [];
         const key = typedAnswerKey(scope, id);
-        const text = answers[id] && typedAnswers.current.get(key);
+        const text = typedAnswers.current.get(key);
         typedAnswers.current.delete(key);
         return text ? [text] : [];
       });
@@ -174,14 +175,17 @@ export function useQuestionPrompt(
             return false;
           }
           if (error instanceof RefusedActionError) {
-            const typed = question?.multiSelect && typedAnswers.current.get(typedAnswerKey(scope, question.id));
-            if (!question || !typed) {
-              update({ refusal: error.message });
-              return false;
-            }
-            const { [question.id]: refused = [], ...others } = answers;
-            update({ refusal: error.message, answers: others });
-            returnTypedAnswers({ [question.id]: refused });
+            const retyped = new Set(
+              questions
+                .filter(({ id, multiSelect }) => multiSelect && typedAnswers.current.has(typedAnswerKey(scope, id)))
+                .map(({ id }) => id),
+            );
+            const entries = Object.entries(answers);
+            update({
+              refusal: error.message,
+              answers: Object.fromEntries(entries.filter(([id]) => !retyped.has(id))),
+            });
+            returnTypedAnswers(Object.fromEntries(entries.filter(([id]) => retyped.has(id))));
           } else update({ failedAnswers: answers });
           return false;
         },
