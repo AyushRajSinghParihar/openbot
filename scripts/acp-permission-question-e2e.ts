@@ -419,6 +419,8 @@ try {
     [{ minItems: 1, maxItems: 2 }, [], "Choose up to 2: Delete Team sync", true],
     [{ minItems: 4 }, ["Web"], "Delete Team sync", true],
     [{ minItems: 1, maxItems: 3 }, ["Web", "Desktop", "Phone"], "Delete Team sync", true],
+    [{ minItems: 2 }, ["Web", "web"], "Choose at least 2: Delete Team sync", false],
+    [{ minItems: 6, items: { enum: [..."ABCDEFGH"] } }, ["A"], "Delete Team sync", true],
     [{ minItems: 2, maxItems: 2, description: "Area. ".repeat(400) }, ["Web", "Phone"], "Choose 2: Area.", true],
   ];
   for (const [index, [limits, areas, question, accepted]] of limitCases.entries()) {

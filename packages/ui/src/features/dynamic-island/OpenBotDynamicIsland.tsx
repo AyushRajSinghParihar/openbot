@@ -1440,7 +1440,10 @@ function QuestionContent(props: {
         })) !== false;
       return sent;
     } finally {
-      if (!sent && pendingAnswer === submission) pendingAnswer = undefined;
+      if (!sent && pendingAnswer === submission) {
+        pendingAnswer = undefined;
+        if (questions().some((asked) => statesChoiceLimit(asked.question))) setQuestionIndex(0);
+      }
     }
   }
 

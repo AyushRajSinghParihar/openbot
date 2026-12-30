@@ -173,7 +173,10 @@ export function useQuestionPrompt(
             returnTypedAnswers(answers);
             return false;
           }
-          update(error instanceof RefusedActionError ? { refusal: error.message } : { failedAnswers: answers });
+          if (error instanceof RefusedActionError) {
+            update({ refusal: error.message });
+            returnTypedAnswers(answers);
+          } else update({ failedAnswers: answers });
           return false;
         },
       );

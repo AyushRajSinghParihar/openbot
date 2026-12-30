@@ -127,7 +127,7 @@ function choiceLimit(property: unknown): ChoiceLimit | null {
   const minimum = typeof minItems === "number" && Number.isInteger(minItems) ? Math.max(1, minItems) : 1;
   const limited = typeof maxItems === "number" && Number.isInteger(maxItems) && maxItems < available;
   const maximum = limited ? maxItems : Number.POSITIVE_INFINITY;
-  if (minimum > Math.min(maximum, available)) return null;
+  if (minimum > Math.min(maximum, available, INPUT_LIMITS.promptOptions)) return null;
   return minimum === 1 && !limited ? null : { minimum, maximum };
 }
 
@@ -173,7 +173,7 @@ export function elicitationValue(property: DynamicRecord | undefined, answers: s
   const choices = elicitationChoices(property);
   const choiceValue = (answer: string | undefined) =>
     choices?.find(({ text }) => isElicitationOptionAnswer(text, answer))?.value;
-  if (property.type === "array") return answers.map((answer) => choiceValue(answer) ?? answer);
+  if (property.type === "array") return [...new Set(answers.map((answer) => choiceValue(answer) ?? answer))];
   if (property.type === "boolean") return /^(yes|true|1)$/i.test(answers[0] ?? "");
   const selected = choiceValue(answers[0]);
   if (selected !== undefined) return selected;
@@ -835,9 +835,11 @@ export function miscountedQuestion(
     const limit = choiceLimit(property);
     if (!limit || !isRecord(property)) return false;
     const values = answerValues(answers, id);
-    const count = typedTextFields?.has(id)
-      ? values.filter((value) => isElicitationChoiceAnswer(property, value)).length
-      : values.length;
+    const counted = typedTextFields?.has(id)
+      ? values.filter((value) => isElicitationChoiceAnswer(property, value))
+      : values;
+    const chosen = elicitationValue(property, counted);
+    const count = Array.isArray(chosen) ? chosen.length : 0;
     return count > 0 && (count < limit.minimum || count > limit.maximum);
   });
 }

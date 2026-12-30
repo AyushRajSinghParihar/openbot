@@ -1,5 +1,6 @@
 import type { AvatarMood } from "@openbot/brand/bloub-avatar-motion";
 import type { WatchSnapshot } from "@openbot/contracts/watch-protocol";
+import { fewestChoices } from "@openbot/i18n/source";
 import * as Crypto from "expo-crypto";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useCSSVariable } from "uniwind";
@@ -519,7 +520,10 @@ function CarPlaySession({ servers, serversReady, agents, preferences }: Workspac
       closeFlow();
       endOtherCall();
       const answerable =
-        shown.wait.kind !== "question" || shown.wait.questions.every((question) => question.options.length > 0);
+        shown.wait.kind !== "question" ||
+        shown.wait.questions.every(
+          ({ options, question }) => options.length > 0 && (fewestChoices(question) ?? 1) === 1,
+        );
       const next: WaitFlow = {
         kind: "wait",
         session: nextSession("wait"),

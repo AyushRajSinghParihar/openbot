@@ -305,8 +305,11 @@ export function AgentDockChat(props: {
   const waitReason = () => (privatePrompt() ? "question" : answering() ? null : props.chat.wait);
   const respond = (current: AgentApproval, decision: "accept" | "decline") =>
     props.answers ? props.answers.approval(current, decision) : Promise.resolve(false);
-  const answerPrompt = (current: AgentDockPrompt, answers: Record<string, string[]>) =>
-    props.answers ? props.answers.prompt(current, answers) : Promise.resolve(false);
+  let sentAnswers: { requestId: AgentDockPrompt["requestId"]; answers: Record<string, string[]> } | undefined;
+  const answerPrompt = (current: AgentDockPrompt, answers: Record<string, string[]>) => {
+    sentAnswers = { requestId: current.requestId, answers };
+    return props.answers ? props.answers.prompt(current, answers) : Promise.resolve(false);
+  };
   const respondTakeover = (current: AgentDockTakeover, decision: "complete" | "cancel") =>
     props.answers ? props.answers.takeover(current, decision) : Promise.resolve(false);
   const takeoverTab = (current: AgentDockTakeover): BrowserTab | undefined => {
@@ -662,6 +665,9 @@ export function AgentDockChat(props: {
                       <div class="agent-dock-card">
                         <QuestionPromptBubble
                           questions={current().questions}
+                          initialPicks={
+                            sentAnswers?.requestId === current().requestId ? sentAnswers.answers : undefined
+                          }
                           ignoresEarlyClicks
                           onSubmit={(answers) => answerPrompt(current(), answers)}
                           onOpenLink={(url) => props.onOpenLink?.(url)}
