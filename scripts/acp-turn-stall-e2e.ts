@@ -108,6 +108,7 @@ interface Report {
   openCommand?: {
     completed: Record<string, { status: string | null; elapsedMs: number }>;
     ended: Record<string, { status: string | null; elapsedMs: number }>;
+    codeCalls: { status: string | null; error: string | null; elapsedMs: number };
     stopStatus: string | null;
     stoppedAfterMs: number;
   };
@@ -1048,7 +1049,7 @@ try {
     const turn = await timed(async () =>
       runTurn(commandClient, await startThread(commandClient, { cwd: workspace }), { text, timeoutMs: TOOL_MS * 10 }),
     );
-    return [text, { status: turn.value.status, elapsedMs: turn.elapsedMs }] as const;
+    return [text, { status: turn.value.status, error: turn.value.error, elapsedMs: turn.elapsedMs }] as const;
   };
   const stopOpenCommand = async () => {
     const commandThread = await startThread(commandClient, { cwd: workspace });
@@ -1059,14 +1060,16 @@ try {
     await runCauseEffect(commandClient.request("turn/interrupt", { threadId: commandThread }, (value) => value));
     return running;
   };
-  const [completedCommands, endedSteps, stoppedCommand] = await Promise.all([
+  const [completedCommands, endedSteps, stoppedCommand, [, codeCalls]] = await Promise.all([
     Promise.all(["tool", "code-command"].map(openCommandTurn)),
     Promise.all(["open-steps:unstarted-command", "open-steps:code-app", "open-steps:command+app"].map(openCommandTurn)),
     stopOpenCommand(),
+    openCommandTurn("code-calls-hang"),
   ]);
   report.openCommand = {
     completed: Object.fromEntries(completedCommands),
     ended: Object.fromEntries(endedSteps),
+    codeCalls,
     stopStatus: stoppedCommand.value.status,
     stoppedAfterMs: stoppedCommand.elapsedMs,
   };
@@ -1076,6 +1079,14 @@ try {
   }
   for (const [name, turn] of endedSteps)
     assert.equal(turn.status, "failed", `A step that is not a running command keeps the open tool limit (${name}).`);
+  assert.equal(codeCalls.status, "failed", "App calls inside an open step keep the open tool limit.");
+  assert.equal(
+    codeCalls.error,
+    sourceText("error.agent.stepStalled", {
+      detail: sourceText("status.agent.appToolUsing", { tool: "list-reminders", app: "apple-apps" }),
+    }),
+    "The failure names the app call that OpenCode reports as interrupted after the stop.",
+  );
   assert.equal(stoppedCommand.value.status, "interrupted", "Stop ends a command that hangs.");
   assert.ok(stoppedCommand.elapsedMs >= TOOL_MS, "Only Stop ended the command that hangs.");
 
