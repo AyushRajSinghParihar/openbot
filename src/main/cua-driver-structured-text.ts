@@ -40,6 +40,12 @@ const UNFINISHED_LAUNCH =
 const UNFINISHED_LAUNCH_LEAD =
   "The result of this launch is unknown: the app can be open already, or it can still open. Do not launch it again before you call list_windows with no app and no pid. The driver only stopped waiting for Windows, so its message does not prove that the launch failed or was aborted, and the cause that it gives is a guess. If the list shows a window that this launch opened, continue with that window. A window that was there before the launch does not prove that it worked. If there is no new window, call get_desktop_state: a Windows prompt can wait for an answer. Leave that prompt to the user, tell them that it waits for them, and do not launch the app again while it is open. If there is no prompt, call list_windows one more time. If the app is still missing, launch it one more time at most, then tell the user.";
 
+const DISPLAY_TOOL = "agent_display";
+const LOST_DISPLAY = /restore display \d+ mirroring: 1001(?!\d)/u;
+
+const LOST_DISPLAY_LEAD =
+  "No virtual display was added. Do not call agent_display create again now: it will probably fail in the same way until the monitors of this Mac change. Continue on the normal desktop, where Computer Use works without this display. The driver could not restore a display that was there before the call. A possible cause is that no monitor is connected, or that the monitor sleeps, but this answer does not prove it, so do not tell the user that it is so. If the user asked for a separate display, or if the task cannot continue without one, tell them in plain words, with no error text or error number, that you could not add it, and ask if the monitor of this Mac is connected and on. Only when they say that they connected it or switched it on, try one more time. If that fails too, stop and offer to work on the normal desktop.";
+
 const ACTIVATED_WINDOW_CODE = "bring_to_front_exact_window_verified";
 
 const COVERED_WINDOW_LEAD =
@@ -117,6 +123,7 @@ export function rewriteCallAnswer(
     withStoppedInputLead(parsed.result, tool, FOCUS_LEFT_REPORT, FOCUS_LEFT_LEAD) ??
     withRefusedInputLead(parsed.result, FOCUS_LEFT_REPORT, FOCUS_LEFT_LEAD) ??
     withUnfinishedLaunchLead(parsed.result, tool) ??
+    withLostDisplayLead(parsed.result, tool) ??
     withCoveredWindowLead(parsed.result) ??
     (waylandShell === "gnome" ? withUnlistedAppLead(parsed.result, tool) : null) ??
     (waylandShell === "kde" ? withPasswordHelperLead(parsed.result) : null);
@@ -250,6 +257,11 @@ function withUnfinishedLaunchLead(result: unknown, tool: string | undefined): Dy
     ...led,
     structuredContent: { ...structured, code: UNCONFIRMED_CODE, effect: "unverifiable", retryable: false },
   };
+}
+
+function withLostDisplayLead(result: unknown, tool: string | undefined): DynamicRecord | null {
+  if (tool !== DISPLAY_TOOL) return null;
+  return withDriverText(result, (text) => (LOST_DISPLAY.test(text) ? afterLead(LOST_DISPLAY_LEAD, text) : null));
 }
 
 function withDisabledControlLead(result: unknown, tool: string | undefined): DynamicRecord | null {
