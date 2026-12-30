@@ -1,24 +1,19 @@
-import { PlatformLogo, ProviderLogo, type ProviderLogoVariant } from "@openbot/brand";
+import { ProviderLogo, type ProviderLogoVariant } from "@openbot/brand";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { landingAnalytics } from "../../lib/analytics";
 import { AUDIENCE_TEXT, type AudienceExample, type AudiencePageContent } from "../../lib/audience-pages";
 import { audiencePath } from "../../lib/audience-paths";
-import { DOWNLOAD_PLATFORM_ORDER } from "../../lib/download-platforms";
 import { GITHUB_STAR_COUNT } from "../../lib/github-stars";
-import {
-  GRACE,
-  LANDING_MULTIPLAYER_INVITED,
-  LANDING_MULTIPLAYER_PEOPLE,
-  LANDING_TEAM,
-} from "../../lib/landing-content";
+import { LANDING_MULTIPLAYER_INVITED, LANDING_MULTIPLAYER_PEOPLE } from "../../lib/landing-content";
 import { EXTERNAL_LINK_REL, OPENBOT_LINKS } from "../../lib/landing-links";
 import { isMobileDevice } from "../../lib/mobile-apps";
+import { beamPositionInside, latch } from "../landing/beamPlacement";
 import { createLandingReveal } from "../landing/createLandingReveal";
 import { LandingAppPreview } from "../landing/LandingAppPreview";
+import { LandingBeam } from "../landing/LandingBeam";
 import { LandingFace } from "../landing/LandingFace";
 import { LandingIcon } from "../landing/LandingIcon";
 import { SiteHeader } from "../landing/SiteHeader";
-import { AudienceAvatar } from "./AudienceAvatar";
 import { AudienceClosing } from "./AudienceClosing";
 import { AudienceControl } from "./AudienceControl";
 import { type AudienceDownload, AudienceDownloadButton } from "./AudienceDownload";
@@ -26,10 +21,10 @@ import { AudienceFooter } from "./AudienceFooter";
 import { AudienceNextSteps } from "./AudienceNextSteps";
 import { AudiencePhoneForm } from "./AudiencePhoneForm";
 import { AUDIENCE_PHONE_ID } from "./AudiencePhoneLink";
+import { AudienceSteps } from "./AudienceSteps";
 import { ExampleVisual } from "./ExampleVisual";
 import "./AudiencePage.css";
 
-const MODEL_LOGOS: readonly ProviderLogoVariant[] = ["claude", "codex", "antigravity", "grok"];
 const TRUST_MODELS: readonly { provider: ProviderLogoVariant; name: string; after: string }[] = [
   { provider: "claude", name: "Claude", after: ", " },
   { provider: "codex", name: "ChatGPT", after: ", " },
@@ -41,6 +36,11 @@ const AUDIENCE_AFTER_DEMO_ID = "after-demo";
 
 type Device = "phone" | "computer";
 
+interface HeroProps {
+  device: Device | undefined;
+  beamSource: () => HTMLElement | undefined;
+}
+
 interface DownloadProps {
   last: AudienceDownload | undefined;
   onDownload: (download: AudienceDownload) => void;
@@ -50,6 +50,7 @@ export function AudiencePage(props: { page: AudiencePageContent }) {
   const [device, setDevice] = createSignal<Device>();
   const [download, setDownload] = createSignal<AudienceDownload>();
   const [last, setLast] = createSignal<AudienceDownload>();
+  let headerDownload: HTMLElement | undefined;
   const guide = () => download() !== undefined;
   const headerPage = () => (guide() ? "content" : "landing");
 
@@ -66,9 +67,25 @@ export function AudiencePage(props: { page: AudiencePageContent }) {
 
   return (
     <div class="landing-page audience-page" lang="en" data-audience={props.page.slug} data-device={device()}>
-      <SiteHeader page={headerPage()} />
+      <SiteHeader
+        page={headerPage()}
+        downloadRef={(element) => {
+          headerDownload = element;
+        }}
+      />
       <main>
-        <Show when={download()} fallback={<AudienceContent page={props.page} last={last()} onDownload={show} />}>
+        <Show
+          when={download()}
+          fallback={
+            <AudienceContent
+              page={props.page}
+              device={device()}
+              beamSource={() => headerDownload}
+              last={last()}
+              onDownload={show}
+            />
+          }
+        >
           {(started) => <AudienceNextSteps download={started()} onBack={() => show(undefined)} />}
         </Show>
       </main>
@@ -77,13 +94,19 @@ export function AudiencePage(props: { page: AudiencePageContent }) {
   );
 }
 
-function AudienceContent(props: { page: AudiencePageContent } & DownloadProps) {
+function AudienceContent(props: { page: AudiencePageContent } & HeroProps & DownloadProps) {
   return (
     <>
-      <AudienceHero page={props.page} last={props.last} onDownload={props.onDownload} />
+      <AudienceHero
+        page={props.page}
+        device={props.device}
+        beamSource={props.beamSource}
+        last={props.last}
+        onDownload={props.onDownload}
+      />
       <AudienceTrust />
       <AudienceExamples page={props.page} />
-      <AudienceSteps />
+      <AudienceSteps page={props.page} />
       <AudienceControl approval={props.page.approval} />
       <AudienceFaq />
       <AudienceClosing page={props.page} last={props.last} onDownload={props.onDownload} />
@@ -91,40 +114,60 @@ function AudienceContent(props: { page: AudiencePageContent } & DownloadProps) {
   );
 }
 
-function AudienceTeam() {
-  return (
-    <span class="audience-team" aria-hidden="true">
-      <For each={LANDING_TEAM}>{(agent) => <AudienceAvatar agent={agent} followPointer />}</For>
-    </span>
-  );
-}
-
-function AudienceHero(props: { page: AudiencePageContent } & DownloadProps) {
+function AudienceHero(props: { page: AudiencePageContent } & HeroProps & DownloadProps) {
+  const previewReady = latch();
+  const beamImpact = latch();
+  const text = AUDIENCE_TEXT.price;
+  let copy: HTMLDivElement | undefined;
   let action: HTMLDivElement | undefined;
+  let preview: HTMLElement | undefined;
   onSettled(() => {
     if (props.last) action?.querySelector("a")?.focus({ preventScroll: true });
   });
 
   return (
-    <section class="audience-hero" aria-labelledby="audience-title">
-      <h1 id="audience-title">{props.page.heading}</h1>
-      <p class="audience-intro">{props.page.intro}</p>
-      <div id="download" class="audience-hero-actions">
-        <div ref={action} class="audience-hero-action audience-for-computer">
-          <AudienceDownloadButton last={props.last} onDownload={props.onDownload} />
-        </div>
-        <div id={AUDIENCE_PHONE_ID} class="audience-hero-action audience-for-phone">
-          <AudienceTeam />
-          <AudiencePhoneForm slug={props.page.slug} />
+    <section class="audience-hero" aria-labelledby="audience-title" style={{ "--audience-beam": props.page.beam }}>
+      <Show when={props.device === "computer"}>
+        <LandingBeam
+          surface={() => preview}
+          source={props.beamSource}
+          avoid={() => (copy ? [...copy.children] : [])}
+          beamPosition={beamPositionInside(preview)}
+          color={props.page.beam}
+          tint={() => props.page.beam}
+          start={previewReady.opened}
+          onImpact={beamImpact.open}
+        />
+      </Show>
+      <div ref={copy} class="audience-hero-copy">
+        <h1 id="audience-title" class="landing-hero-line" style={{ "--landing-hero-line": 0 }}>
+          <For each={props.page.heading.split("\n")}>{(line) => <span>{line} </span>}</For>
+        </h1>
+        <p class="audience-intro landing-hero-line" style={{ "--landing-hero-line": 1 }}>
+          {props.page.intro}
+        </p>
+        <div id="download" class="audience-hero-actions landing-hero-line" style={{ "--landing-hero-line": 2 }}>
+          <div ref={action} class="audience-hero-action audience-for-computer">
+            <AudienceDownloadButton last={props.last} onDownload={props.onDownload} />
+          </div>
+          <div id={AUDIENCE_PHONE_ID} class="audience-hero-action audience-for-phone">
+            <AudiencePhoneForm slug={props.page.slug} />
+          </div>
+          <p class="audience-price">
+            <strong>{text.personal}</strong> <span>{text.work}</span> <span>{text.plan}</span>
+          </p>
         </div>
       </div>
-      <p class="audience-price">{AUDIENCE_TEXT.priceNote}</p>
       <div class="audience-demo audience-for-computer">
         <a class="audience-skip" href={`#${AUDIENCE_AFTER_DEMO_ID}`}>
           {AUDIENCE_TEXT.demo.skip}
         </a>
-        <AudienceTeam />
         <LandingAppPreview
+          ref={(element) => {
+            preview = element;
+          }}
+          onReady={previewReady.open}
+          revealAfter={beamImpact.opened}
           scene={props.page.slug}
           title={AUDIENCE_TEXT.demo.title}
           loadingLabel={AUDIENCE_TEXT.demo.loading}
@@ -187,39 +230,6 @@ function AudienceExampleCard(props: { example: AudienceExample }) {
         <ExampleVisual visual={props.example.visual} />
       </div>
     </li>
-  );
-}
-
-function AudienceSteps() {
-  const text = AUDIENCE_TEXT.steps;
-  return (
-    <section class="audience-section" aria-labelledby="audience-steps-title">
-      <h2 id="audience-steps-title">{text.heading}</h2>
-      <ol class="audience-steps">
-        <li>
-          <p class="audience-step-text">{text.items[0]}</p>
-          <span class="audience-logos">
-            <For each={DOWNLOAD_PLATFORM_ORDER}>{(platform) => <PlatformLogo platform={platform} solid />}</For>
-          </span>
-        </li>
-        <li>
-          <p class="audience-step-text">{text.items[1]}</p>
-          <span class="audience-logos">
-            <For each={MODEL_LOGOS}>{(provider) => <ProviderLogo provider={provider} />}</For>
-          </span>
-        </li>
-        <li>
-          <p class="audience-step-text">{text.items[2]}</p>
-          <span class="audience-team" aria-hidden="true">
-            <AudienceAvatar agent={GRACE} followPointer />
-          </span>
-        </li>
-        <li>
-          <p class="audience-step-text">{text.items[3]}</p>
-          <AudienceTeam />
-        </li>
-      </ol>
-    </section>
   );
 }
 

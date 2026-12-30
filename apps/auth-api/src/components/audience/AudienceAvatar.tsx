@@ -2,15 +2,25 @@ import { createSignal, lazy, onSettled, Show } from "solid-js";
 import type { LandingTeammate } from "../../lib/landing-content";
 import "./AudienceAvatar.css";
 
-const AgentAvatar = lazy(() =>
-  import("@openbot/ui/features/agents/AgentAvatar").then((module) => ({ default: module.AgentAvatar })),
-);
+const StillAvatar = lazy(async () => {
+  const [{ AgentAvatar }, { bloubAvatarProfile }] = await Promise.all([
+    import("@openbot/ui/features/agents/AgentAvatar"),
+    import("@openbot/ui/bloub-avatar"),
+  ]);
+  return {
+    default: (props: { agent: LandingTeammate }) => (
+      <AgentAvatar
+        seed={props.agent.avatarSeed}
+        hue={props.agent.avatarHue}
+        expression={bloubAvatarProfile(props.agent.avatarSeed, props.agent.avatarHue).expression}
+        paused
+        class="audience-face-art"
+      />
+    ),
+  };
+});
 
-export function AudienceAvatar(props: {
-  agent: LandingTeammate;
-  size?: "small" | "medium" | "large" | "hero";
-  followPointer?: boolean;
-}) {
+export function AudienceAvatar(props: { agent: LandingTeammate; size?: "small" | "medium" | "large" | "hero" }) {
   const [mounted, setMounted] = createSignal(false);
   onSettled(() => {
     setMounted(true);
@@ -18,13 +28,7 @@ export function AudienceAvatar(props: {
   return (
     <span class="audience-face" data-size={props.size} aria-hidden="true">
       <Show when={mounted()}>
-        <AgentAvatar
-          seed={props.agent.avatarSeed}
-          hue={props.agent.avatarHue}
-          motion="hover"
-          followPointer={props.followPointer === true}
-          class="audience-face-art"
-        />
+        <StillAvatar agent={props.agent} />
       </Show>
     </span>
   );

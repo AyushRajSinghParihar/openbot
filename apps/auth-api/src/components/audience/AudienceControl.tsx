@@ -55,7 +55,7 @@ export function AudienceControl(props: { approval: AudienceApproval }) {
           <div class="audience-control-phone">
             <span class="audience-control-island" />
             <div class="audience-control-contact">
-              <AudienceAvatar agent={props.approval.agent} followPointer />
+              <AudienceAvatar agent={props.approval.agent} />
               <strong>{props.approval.agent.name}</strong>
               <small class="audience-control-waiting">{text.waiting}</small>
             </div>

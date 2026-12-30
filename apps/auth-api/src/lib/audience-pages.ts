@@ -134,8 +134,11 @@ export interface AudiencePageContent {
 }
 
 export const AUDIENCE_TEXT = {
-  priceNote:
-    "Free for personal use. Work use needs a license, from $9.60 a month, billed yearly. You use your own AI plan.",
+  price: {
+    personal: "Free for personal use.",
+    work: "Work use needs a license, from $9.60 a month, billed yearly.",
+    plan: "You use your own AI plan.",
+  },
   trust: {
     people: { before: "Trusted by", count: "200,000 people", after: "." },
     stars: { before: "Starred by", count: (count: string) => `${count} on GitHub`, after: "." },
@@ -150,6 +153,7 @@ export const AUDIENCE_TEXT = {
       "Describe to the agent what you want.",
       "Agents will start doing real work.",
     ],
+    picture: { plans: "AI plans", connect: "Connect", connected: "Connected" },
   },
   control: {
     heading: "You decide what goes out",
