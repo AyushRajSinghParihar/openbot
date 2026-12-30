@@ -128,6 +128,7 @@ const approvalGraph = (agentId: string): WorkflowGraph => ({
     { id: "gate", kind: "approval", at: { x: 300, y: 0 }, fields: { question: "Publish it?" } },
     { id: "check", kind: "condition", at: { x: 600, y: 0 }, fields: { rule: "Is it a plan?" } },
     { id: "notes", kind: "prompt", at: { x: 600, y: 300 }, fields: { text: "Use short words." } },
+    { id: "photo", kind: "asset", at: { x: 600, y: 900 }, fields: { fileId: "asset-file" } },
     { id: "agent", kind: "agent", at: { x: 900, y: 0 }, fields: { agentId, task: "Do the approved work." } },
     { id: "mixed", kind: "agent", at: { x: 900, y: 300 }, fields: { agentId, task: "Do the mixed work." } },
     { id: "open", kind: "agent", at: { x: 900, y: 600 }, fields: { agentId, task: "Do the other work." } },
@@ -136,6 +137,7 @@ const approvalGraph = (agentId: string): WorkflowGraph => ({
     { id: "plan>gate", from: "plan", to: "gate", type: "text" },
     { id: "gate>check", from: "gate", to: "check", type: "text" },
     { id: "check>agent", from: "check", to: "agent", type: "text", branch: "yes" },
+    { id: "photo>agent", from: "photo", to: "agent", type: "file" },
     { id: "notes>mixed", from: "notes", to: "mixed", type: "text" },
     { id: "gate>mixed", from: "gate", to: "mixed", type: "text" },
     { id: "notes>open", from: "notes", to: "open", type: "text" },
@@ -357,8 +359,14 @@ try {
   const approvedText = sentFor("Do the approved work.") ?? "";
   check(
     "an agent step after an approval learns that a person approved its input, before the input",
-    approvedText.includes(`${APPROVED} the input of this step.`) &&
+    approvedText.includes(`${APPROVED} the text input of this step.`) &&
       approvedText.indexOf(APPROVED) < approvedText.indexOf("--- input ---"),
+    approvedText,
+  );
+  check(
+    "the approval note does not cover a file that the person did not see",
+    approvedText.includes("The attached file comes from a step before this one.") &&
+      approvedText.includes("It does not cover attached files or any other action."),
     approvedText,
   );
   check(

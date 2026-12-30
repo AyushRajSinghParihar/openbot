@@ -656,8 +656,8 @@ export function approvedInputNote(
   const slots = textEdges(kinds, before.get(nodeId) ?? []);
   const names = slots.flatMap((edge, index) => (approved(edge, new Set()) ? [`Input ${index + 1}`] : []));
   if (names.length === 0) return "";
-  const what = names.length === slots.length ? "the input of this step" : names.join(" and ");
-  return `A person clicked Approve in this workflow for ${what}. That is the approval to do the task above with it: do not ask for it again, and do not look for another record of it. It approves nothing else.`;
+  const what = names.length === slots.length ? "the text input of this step" : names.join(" and ");
+  return `A person clicked Approve in this workflow for ${what}. That is the approval to do the task above with it: do not ask for it again, and do not look for another record of it. It does not cover attached files or any other action.`;
 }
 
 export function agentStepText(workflowTitle: string, task: string, input: string, approval = ""): string {
