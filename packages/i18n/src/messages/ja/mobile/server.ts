@@ -3,6 +3,8 @@ import type { messages as source } from "../../en/mobile/server";
 
 export const messages = {
   "mobile.server.incomingMcp.relayHint": "リクエストと返信は OpenBot を経由します。OpenBot はそれらを保存しません。",
+  "mobile.server.incomingMcp.action.apps": "エージェントの接続済みアプリを使う",
+  "mobile.server.incomingMcp.short.apps": "アプリ",
   "mobile.server.drawer.local": "ローカル",
   "mobile.server.remoteDesktop.title": "コンピューターを操作",
   "mobile.server.remoteDesktop.unlockPrompt": "ロックを解除してコンピューターを操作",
@@ -357,6 +359,7 @@ export const messages = {
   "mobile.server.threads.archiveFinished.undo": "元に戻す",
   "mobile.server.threads.reopen": "復元",
   "mobile.server.threads.queued": "このスレッドで待機中のメッセージ",
+  "mobile.server.threads.queuedCount": { other: "待機中のメッセージ {count} 件" },
   "mobile.server.threads.failedTitle": "スレッドが失敗しました",
   "mobile.server.threads.failedBody": "プロバイダーから理由が示されませんでした。メッセージを送ると再試行します。",
   "mobile.server.threads.messagePlaceholder": "スレッドにメッセージ",
@@ -451,6 +454,15 @@ export const messages = {
   "mobile.server.members.linkHint": "1 回限りのリンクを共有して、このサーバーにユーザーを招待します。",
   "mobile.server.members.updateFailed": "このメンバーを更新できませんでした。もう一度お試しください。",
   "mobile.server.members.limitCount": { other: "メンバー {count} / {limit} 人" },
+  "mobile.server.members.licensed": "OpenBot ライセンス",
+  "mobile.server.organization.access": "このサーバーは {name} のものです。参加できるのは、ライセンスを持つ人だけです。",
+  "mobile.server.organization.emailHint":
+    "ライセンスのない人を招待できるのは、組織の所有者または管理者だけです。空いているライセンスが割り当てられます。",
+  "mobile.server.organization.linkHint":
+    "リンクで参加できるのは、すでにライセンスを持つ人だけです。ライセンスを渡すには、メールで招待してください。",
+  "mobile.server.organization.guest": "ゲスト",
+  "mobile.server.organization.noLicense": "ライセンスなし",
+  "mobile.server.members.licensedCredits": { other: "毎月 {amount} クレジット" },
   "mobile.server.members.loadFailedTitle": "メンバーを読み込めませんでした",
   "mobile.server.members.empty": "メンバーはいません。",
   "mobile.server.members.loading": "メンバーを読み込んでいます…",

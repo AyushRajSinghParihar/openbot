@@ -3,6 +3,8 @@ import type { messages as source } from "../../en/mobile/server";
 
 export const messages = {
   "mobile.server.incomingMcp.relayHint": "Verzoeken en antwoorden gaan via OpenBot. OpenBot slaat ze niet op.",
+  "mobile.server.incomingMcp.action.apps": "Gekoppelde apps van agenten gebruiken",
+  "mobile.server.incomingMcp.short.apps": "Apps",
   "mobile.server.drawer.local": "Lokaal",
   "mobile.server.remoteDesktop.title": "Computer bedienen",
   "mobile.server.remoteDesktop.unlockPrompt": "Ontgrendel om de computer te bedienen",
@@ -360,6 +362,7 @@ export const messages = {
   "mobile.server.threads.archiveFinished.undo": "Ongedaan maken",
   "mobile.server.threads.reopen": "Herstellen",
   "mobile.server.threads.queued": "Berichten die in deze thread wachten",
+  "mobile.server.threads.queuedCount": { one: "{count} bericht wacht", other: "{count} berichten wachten" },
   "mobile.server.threads.failedTitle": "De thread is mislukt",
   "mobile.server.threads.failedBody": "De aanbieder gaf geen reden. Stuur een bericht om het opnieuw te proberen.",
   "mobile.server.threads.messagePlaceholder": "Bericht aan de thread",
@@ -458,6 +461,16 @@ export const messages = {
   "mobile.server.members.linkHint": "Deel een eenmalige link om iemand voor deze server uit te nodigen.",
   "mobile.server.members.updateFailed": "Kan dit lid niet bijwerken. Probeer het opnieuw.",
   "mobile.server.members.limitCount": { other: "{count} van {limit} leden" },
+  "mobile.server.members.licensed": "OpenBot-licentie",
+  "mobile.server.organization.access":
+    "Deze server hoort bij {name}. Alleen personen met een licentie kunnen deelnemen.",
+  "mobile.server.organization.emailHint":
+    "Alleen de eigenaar of een beheerder van de organisatie kan een persoon zonder licentie uitnodigen. Die krijgt een vrije licentie.",
+  "mobile.server.organization.linkHint":
+    "Met een link kunnen alleen personen deelnemen die al een licentie hebben. Nodig iemand per e-mail uit om die persoon een licentie te geven.",
+  "mobile.server.organization.guest": "Gast",
+  "mobile.server.organization.noLicense": "Geen licentie",
+  "mobile.server.members.licensedCredits": { one: "{amount} credit per maand", other: "{amount} credits per maand" },
   "mobile.server.members.loadFailedTitle": "Kan de leden niet laden",
   "mobile.server.members.empty": "Geen leden.",
   "mobile.server.members.loading": "Leden laden…",

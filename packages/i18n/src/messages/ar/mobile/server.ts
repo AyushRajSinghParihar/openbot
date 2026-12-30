@@ -3,6 +3,8 @@ import type { messages as source } from "../../en/mobile/server";
 
 export const messages = {
   "mobile.server.incomingMcp.relayHint": "تمر الطلبات والردود عبر OpenBot. لا يخزّنها OpenBot.",
+  "mobile.server.incomingMcp.action.apps": "استخدام التطبيقات المتصلة للوكلاء",
+  "mobile.server.incomingMcp.short.apps": "التطبيقات",
   "mobile.server.drawer.local": "محلي",
   "mobile.server.remoteDesktop.title": "التحكم في الحاسوب",
   "mobile.server.remoteDesktop.unlockPrompt": "ألغِ القفل للتحكم في الحاسوب",
@@ -451,6 +453,14 @@ export const messages = {
   "mobile.server.threads.archiveFinished.undo": "تراجع",
   "mobile.server.threads.reopen": "استعادة",
   "mobile.server.threads.queued": "الرسائل المنتظرة في هذه السلسلة",
+  "mobile.server.threads.queuedCount": {
+    zero: "لا رسائل في الانتظار",
+    one: "رسالة واحدة في الانتظار",
+    two: "رسالتان في الانتظار",
+    few: "{count} رسائل في الانتظار",
+    many: "{count} رسالة في الانتظار",
+    other: "{count} رسالة في الانتظار",
+  },
   "mobile.server.threads.failedTitle": "فشلت السلسلة",
   "mobile.server.threads.failedBody": "لم يقدّم المزوّد سببًا. أرسل رسالة لإعادة المحاولة.",
   "mobile.server.threads.messagePlaceholder": "راسل السلسلة",
@@ -558,6 +568,22 @@ export const messages = {
     few: "{count} من {limit} عضو",
     many: "{count} من {limit} عضو",
     other: "{count} من {limit} عضو",
+  },
+  "mobile.server.members.licensed": "ترخيص OpenBot",
+  "mobile.server.organization.access": "هذا الخادم تابع لـ {name}. لا يمكن الانضمام إلا للأشخاص الذين لديهم ترخيص.",
+  "mobile.server.organization.emailHint":
+    "يمكن لمالك المؤسسة أو مسؤولها فقط دعوة شخص ليس لديه ترخيص، ويحصل على ترخيص غير مستخدم.",
+  "mobile.server.organization.linkHint":
+    "لا ينضم عبر الرابط إلا من لديه ترخيص بالفعل. لمنح شخص ترخيصًا، ادعه عبر البريد الإلكتروني.",
+  "mobile.server.organization.guest": "ضيف",
+  "mobile.server.organization.noLicense": "بلا ترخيص",
+  "mobile.server.members.licensedCredits": {
+    zero: "لا أرصدة شهريًا",
+    one: "رصيد واحد شهريًا",
+    two: "رصيدان شهريًا",
+    few: "{amount} أرصدة شهريًا",
+    many: "{amount} رصيدًا شهريًا",
+    other: "{amount} رصيد شهريًا",
   },
   "mobile.server.members.loadFailedTitle": "تعذّر تحميل الأعضاء",
   "mobile.server.members.empty": "لا أعضاء.",

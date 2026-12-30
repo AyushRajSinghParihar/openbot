@@ -3,6 +3,8 @@ import type { messages as source } from "../../en/mobile/server";
 
 export const messages = {
   "mobile.server.incomingMcp.relayHint": "请求和回复会经过 OpenBot。OpenBot 不会存储它们。",
+  "mobile.server.incomingMcp.action.apps": "使用代理已连接的应用",
+  "mobile.server.incomingMcp.short.apps": "应用",
   "mobile.server.drawer.local": "本机",
   "mobile.server.remoteDesktop.title": "控制电脑",
   "mobile.server.remoteDesktop.unlockPrompt": "解锁以控制电脑",
@@ -354,6 +356,7 @@ export const messages = {
   "mobile.server.threads.archiveFinished.undo": "撤销",
   "mobile.server.threads.reopen": "恢复",
   "mobile.server.threads.queued": "在此话题中等待的消息",
+  "mobile.server.threads.queuedCount": { other: "{count} 条消息等待中" },
   "mobile.server.threads.failedTitle": "话题失败",
   "mobile.server.threads.failedBody": "服务商没有给出原因，发一条消息可以重试。",
   "mobile.server.threads.messagePlaceholder": "给话题发消息",
@@ -444,6 +447,14 @@ export const messages = {
   "mobile.server.members.limitCount": {
     other: "{count} / {limit} 位成员",
   },
+  "mobile.server.members.licensed": "OpenBot 许可证",
+  "mobile.server.organization.access": "此服务器属于 {name}。只有拥有许可证的人可以加入。",
+  "mobile.server.organization.emailHint":
+    "只有该组织的所有者或管理者可以邀请没有许可证的人。对方会获得一份空闲许可证。",
+  "mobile.server.organization.linkHint": "只有已拥有许可证的人可以通过链接加入。要给某人许可证，请通过邮件邀请。",
+  "mobile.server.organization.guest": "访客",
+  "mobile.server.organization.noLicense": "无许可证",
+  "mobile.server.members.licensedCredits": { other: "每月 {amount} 积分" },
   "mobile.server.members.loadFailedTitle": "无法加载成员",
   "mobile.server.members.empty": "暂无成员。",
   "mobile.server.members.loading": "成员加载中…",

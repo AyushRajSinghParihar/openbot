@@ -3,6 +3,8 @@ import type { messages as source } from "../../en/mobile/server";
 
 export const messages = {
   "mobile.server.incomingMcp.relayHint": "הבקשות והתשובות עוברות דרך OpenBot. OpenBot לא שומר אותן.",
+  "mobile.server.incomingMcp.action.apps": "שימוש באפליקציות המחוברות של הסוכנים",
+  "mobile.server.incomingMcp.short.apps": "אפליקציות",
   "mobile.server.drawer.local": "מקומי",
   "mobile.server.remoteDesktop.title": "שליטה במחשב",
   "mobile.server.remoteDesktop.unlockPrompt": "יש לבטל את הנעילה כדי לשלוט במחשב",
@@ -379,6 +381,11 @@ export const messages = {
   "mobile.server.threads.archiveFinished.undo": "ביטול",
   "mobile.server.threads.reopen": "שחזור",
   "mobile.server.threads.queued": "הודעות שממתינות בשרשור הזה",
+  "mobile.server.threads.queuedCount": {
+    one: "הודעה אחת ממתינה",
+    two: "שתי הודעות ממתינות",
+    other: "{count} הודעות ממתינות",
+  },
   "mobile.server.threads.failedTitle": "השרשור נכשל",
   "mobile.server.threads.failedBody": "הספק לא מסר סיבה. אפשר לשלוח הודעה כדי לנסות שוב.",
   "mobile.server.threads.messagePlaceholder": "הודעה לשרשור",
@@ -477,6 +484,19 @@ export const messages = {
     one: "{count} מתוך {limit} חברים",
     two: "{count} מתוך {limit} חברים",
     other: "{count} מתוך {limit} חברים",
+  },
+  "mobile.server.members.licensed": "רישיון OpenBot",
+  "mobile.server.organization.access": "השרת הזה שייך ל־{name}. רק אנשים עם רישיון יכולים להצטרף.",
+  "mobile.server.organization.emailHint":
+    "רק הבעלים או מנהל של הארגון יכול להזמין אדם ללא רישיון. הוא מקבל רישיון פנוי.",
+  "mobile.server.organization.linkHint":
+    "רק אנשים שכבר יש להם רישיון יכולים להצטרף באמצעות קישור. כדי לתת לאדם רישיון, יש להזמין אותו באימייל.",
+  "mobile.server.organization.guest": "אורח",
+  "mobile.server.organization.noLicense": "ללא רישיון",
+  "mobile.server.members.licensedCredits": {
+    one: "קרדיט אחד בחודש",
+    two: "{amount} קרדיטים בחודש",
+    other: "{amount} קרדיטים בחודש",
   },
   "mobile.server.members.loadFailedTitle": "לא ניתן לטעון את החברים",
   "mobile.server.members.empty": "אין חברים.",

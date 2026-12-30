@@ -3,6 +3,8 @@ import type { messages as source } from "../../en/mobile/server";
 
 export const messages = {
   "mobile.server.incomingMcp.relayHint": "요청과 응답은 OpenBot을 거칩니다. OpenBot은 이를 저장하지 않습니다.",
+  "mobile.server.incomingMcp.action.apps": "에이전트의 연결된 앱 사용",
+  "mobile.server.incomingMcp.short.apps": "앱",
   "mobile.server.drawer.local": "로컬",
   "mobile.server.remoteDesktop.title": "컴퓨터 제어",
   "mobile.server.remoteDesktop.unlockPrompt": "컴퓨터를 제어하려면 잠금 해제",
@@ -351,6 +353,7 @@ export const messages = {
   "mobile.server.threads.archiveFinished.undo": "실행 취소",
   "mobile.server.threads.reopen": "복원",
   "mobile.server.threads.queued": "이 스레드에서 대기 중인 메시지",
+  "mobile.server.threads.queuedCount": { other: "대기 중인 메시지 {count}개" },
   "mobile.server.threads.failedTitle": "스레드가 실패했어요",
   "mobile.server.threads.failedBody": "제공자가 이유를 알려주지 않았어요. 메시지를 보내 다시 시도해 주세요.",
   "mobile.server.threads.messagePlaceholder": "스레드에 메시지",
@@ -443,6 +446,15 @@ export const messages = {
   "mobile.server.members.linkHint": "일회용 링크를 공유해 이 서버에 초대해요.",
   "mobile.server.members.updateFailed": "멤버를 업데이트하지 못했어요. 다시 시도해 주세요.",
   "mobile.server.members.limitCount": { other: "멤버 {count}/{limit}명" },
+  "mobile.server.members.licensed": "OpenBot 라이선스",
+  "mobile.server.organization.access": "이 서버는 {name}에 속해 있습니다. 라이선스가 있는 사람만 참여할 수 있습니다.",
+  "mobile.server.organization.emailHint":
+    "조직 소유자 또는 관리자만 라이선스가 없는 사람을 초대할 수 있습니다. 사용하지 않는 라이선스가 부여됩니다.",
+  "mobile.server.organization.linkHint":
+    "이미 라이선스가 있는 사람만 링크로 참여할 수 있습니다. 라이선스를 주려면 이메일로 초대하세요.",
+  "mobile.server.organization.guest": "게스트",
+  "mobile.server.organization.noLicense": "라이선스 없음",
+  "mobile.server.members.licensedCredits": { other: "매월 크레딧 {amount}개" },
   "mobile.server.members.loadFailedTitle": "멤버를 불러올 수 없어요",
   "mobile.server.members.empty": "멤버가 없어요.",
   "mobile.server.members.loading": "멤버 불러오는 중…",
