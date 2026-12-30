@@ -12,36 +12,25 @@ function unreadItemSql(row: string): string {
 }
 
 const V94_LATE_ANSWERS_SQL = `CREATE TEMP TABLE late_answers AS
-  SELECT * FROM (
-    SELECT answer.thread_id, answer.message_id, answer.turn_id, answer.group_id, (
-      SELECT COUNT(*) FROM projection_thread_messages AS report
-      WHERE report.thread_id = answer.thread_id
-        AND (report.group_start, report.group_first) > (answer.group_start, answer.group_first)
-        AND (report.group_start, report.group_first) < (answer.created_at, answer.ordinal)
-        AND report.group_id LIKE 'message:%' AND report.author = 'assistant'
-        AND ${unreadItemSql("report")}
-    ) AS reports
-    FROM projection_thread_messages AS answer
-    WHERE answer.turn_id <> '' AND answer.created_at > answer.group_start
-      AND ((answer.author = 'assistant' AND COALESCE(answer.item_type, '') NOT IN ('commentary', 'plan'))
-        OR (answer.author = 'system' AND answer.item_type = 'no-answer-notice'))
-  ) WHERE reports > 0`;
+  WITH timed AS (
+    SELECT message.thread_id, message.message_id, message.group_id, message.created_at, message.ordinal,
+      (message.author = 'assistant' AND COALESCE(message.item_type, '') NOT IN ('commentary', 'plan'))
+        OR (message.author = 'system' AND message.item_type = 'no-answer-notice') AS answer,
+      SUM(message.group_id LIKE 'message:%' AND message.author = 'assistant' AND ${unreadItemSql("message")})
+        OVER (PARTITION BY message.thread_id ORDER BY message.created_at, message.ordinal) AS seen
+    FROM projection_thread_messages AS message
+  ), counted AS (
+    SELECT *, MAX(IIF(answer, seen, NULL)) OVER block_by_time - FIRST_VALUE(seen) OVER block_by_time AS reports
+    FROM timed WHERE group_id LIKE 'turn:%'
+    WINDOW block_by_time AS (PARTITION BY thread_id, group_id ORDER BY created_at, ordinal)
+  )
+  SELECT * FROM counted WHERE reports > 0`;
 
-const V94_LATE_ANSWER_ORDER_SQL = `WITH moved AS (
-  SELECT message.thread_id, message.message_id, message.group_id, message.created_at, message.ordinal,
-    MAX(late_answers.reports) OVER (
-      PARTITION BY message.thread_id, message.group_id ORDER BY message.created_at, message.ordinal
-    ) AS reports
-  FROM (SELECT DISTINCT thread_id, turn_id, group_id FROM late_answers) AS late
-  CROSS JOIN projection_thread_messages AS message INDEXED BY thread_messages_turn
-    ON message.thread_id = late.thread_id AND message.turn_id = late.turn_id AND message.group_id = late.group_id
-  LEFT JOIN late_answers
-    ON late_answers.thread_id = message.thread_id AND late_answers.message_id = message.message_id
-), keyed AS (
+const V94_LATE_ANSWER_ORDER_SQL = `WITH keyed AS (
   SELECT thread_id, message_id, group_id || '~' || reports AS group_id,
     MIN(created_at) OVER block_by_time AS group_start,
     FIRST_VALUE(ordinal) OVER block_by_time AS group_first
-  FROM moved WHERE reports > 0
+  FROM late_answers
   WINDOW block_by_time AS (PARTITION BY thread_id, group_id, reports ORDER BY created_at, ordinal)
 )
 UPDATE projection_thread_messages AS message
