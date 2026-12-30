@@ -291,7 +291,8 @@ function GptVoiceCall({ request, online, source }: RunnerProps) {
       else showReplyVoiceMissing();
     },
     onHeardCallEnd: () => {
-      if (!car && workspace().canGiveLiveVoiceLanguages(serverId) && languages().length === 0) offerLiveVoiceLanguage();
+      if (request.owner || car || !workspace().canGiveLiveVoiceLanguages(serverId)) return;
+      if (languages().length === 0) offerLiveVoiceLanguage();
     },
   });
   useCallLifecycle(request, live, source.display);
