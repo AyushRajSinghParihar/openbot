@@ -129,6 +129,8 @@ const finishOnRelease = (threadId, turnId) => {
       if (mode === "stopped") {
         reply(message, { turnId });
         if (textOf(params.input).includes("READ-NOW")) userItem(threadId, turnId, params.input);
+        if (textOf(params.input).includes("AND-ANSWER"))
+          write({ method: "item/completed", params: { threadId, turnId, item: { type: "agentMessage", id: "note-" + turnId, text: "Noted.", phase: "commentary" } } });
         if (textOf(params.input).includes("CODEX-EXITS")) setTimeout(() => process.exit(1), 100);
         return;
       }
@@ -529,7 +531,7 @@ async function stoppedSteerCase(): Promise<string[]> {
   return [next, later];
 }
 
-async function steerAtExitCase(): Promise<string[]> {
+async function steerAtExitCase(text: string): Promise<string[]> {
   await setControl({ mode: "stopped" });
   const agent = await runCauseEffect(
     agents.createAgent({
@@ -542,20 +544,23 @@ async function steerAtExitCase(): Promise<string[]> {
   );
   await running("exit: the held turn", agent.id);
   await setControl({ mode: "teammate" });
-  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "READ-NOW before the exit." }));
-  const text = "CODEX-EXITS before it reads this.";
+  await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "READ-NOW AND-ANSWER before the exit." }));
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text }));
   const answers = async () =>
     (await runCauseEffect(agents.readConversation(agent.id))).messages
       .filter((message) => message.author !== "user" && message.text.startsWith("Answered: "))
       .map((message) => message.text);
-  await waitFor("exit: the answer to the unread message", async () => (await answers()).includes(`Answered: ${text}`));
+  await waitFor("exit: the answer to the lost message", async () => (await answers()).includes(`Answered: ${text}`));
   await waitFor("exit: the agent to be idle", () => isIdle(agents, agent.id));
   const shown = (await runCauseEffect(agents.readConversation(agent.id))).messages.filter(
     (message) => message.author === "user" && message.text === text,
   );
   assert.equal(shown.length, 1, `exit: the chat shows the message ${shown.length} times`);
-  assert.deepEqual(await answers(), [`Answered: ${text}`], "exit: OpenBot sent a message again that Codex had read");
+  assert.deepEqual(
+    await answers(),
+    [`Answered: ${text}`],
+    "exit: OpenBot sent a message again that Codex had answered",
+  );
   return answers();
 }
 
@@ -604,7 +609,10 @@ try {
     result.passed = true;
   }
   report.stoppedSteer = await stoppedSteerCase();
-  report.steerAtExit = await steerAtExitCase();
+  report.steerAtExit = [
+    ...(await steerAtExitCase("CODEX-EXITS before it reads this.")),
+    ...(await steerAtExitCase("READ-NOW and then CODEX-EXITS before it answers this.")),
+  ];
   await setControl({ mode: "teammate" });
   const recipient = await runCauseEffect(
     agents.createAgent({

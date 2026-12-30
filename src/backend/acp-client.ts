@@ -721,7 +721,7 @@ interface AcpTurn {
   lastPrompt: Deferred.Deferred<void> | null;
   readonly steerLock: Semaphore.Semaphore;
   readonly unreadSteers: Map<string, boolean>;
-  readonly unreadPromptSteers: Map<string, boolean>;
+  readonly unansweredPromptSteers: Map<string, boolean>;
   readonly subagentSteps: Set<string>;
   lastActivityAt: number;
   modelRetries: number;
@@ -4885,7 +4885,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       lastPrompt: null,
       steerLock: Semaphore.makeUnsafe(1),
       unreadSteers: new Map(),
-      unreadPromptSteers: new Map(),
+      unansweredPromptSteers: new Map(),
       lastActivityAt: Date.now(),
       modelRetries: 0,
       continuedWithoutEffort: false,
@@ -5721,15 +5721,15 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     const steer = this.#steerByPrompt(thread, turn, prompt, userSteer);
     if (messageId === null) return steer;
     return Effect.suspend(() => {
-      turn.unreadPromptSteers.set(messageId, false);
+      turn.unansweredPromptSteers.set(messageId, false);
       return steer;
     }).pipe(
       Effect.tap(() =>
         Effect.sync(() => {
-          if (turn.unreadPromptSteers.has(messageId)) turn.unreadPromptSteers.set(messageId, true);
+          if (turn.unansweredPromptSteers.has(messageId)) turn.unansweredPromptSteers.set(messageId, true);
         }),
       ),
-      Effect.tapCause(() => Effect.sync(() => turn.unreadPromptSteers.delete(messageId))),
+      Effect.tapCause(() => Effect.sync(() => turn.unansweredPromptSteers.delete(messageId))),
     );
   }
 
@@ -5737,12 +5737,12 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     for (const id of this.#threads.ids()) {
       const turn = this.#threads.get(id)?.activeTurn;
       if (!turn || turn.stopped || turn.completing) continue;
-      const unreadSteers = [...turn.unreadSteers, ...turn.unreadPromptSteers].flatMap(([messageId, accepted]) =>
+      const unreadSteers = [...turn.unreadSteers, ...turn.unansweredPromptSteers].flatMap(([messageId, accepted]) =>
         accepted ? [messageId] : [],
       );
       if (unreadSteers.length === 0) continue;
       turn.unreadSteers.clear();
-      turn.unreadPromptSteers.clear();
+      turn.unansweredPromptSteers.clear();
       this.emit("notification", {
         method: "openbot/unread-steers",
         params: { threadId: id, turnId: turn.id, unreadSteers },
@@ -7075,8 +7075,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       turn.unshownTools.has(update.toolCallId);
     if (!SESSION_STATE_UPDATES.has(update.sessionUpdate) && !heldFailure) this.#releaseHeldToolFailures(thread, turn);
     if (STEER_READ_UPDATES.has(update.sessionUpdate))
-      for (const steers of [turn.unreadSteers, turn.unreadPromptSteers])
-        for (const [messageId, accepted] of steers) if (accepted) steers.delete(messageId);
+      for (const [messageId, accepted] of turn.unreadSteers) if (accepted) turn.unreadSteers.delete(messageId);
+    if (update.sessionUpdate === "agent_message_chunk" || update.sessionUpdate === "tool_call")
+      for (const [messageId, accepted] of turn.unansweredPromptSteers)
+        if (accepted) turn.unansweredPromptSteers.delete(messageId);
     if (!SESSION_STATE_UPDATES.has(update.sessionUpdate)) markAnswered(turn);
     const text =
       update.sessionUpdate === "agent_message_chunk" && update.content.type === "text" ? update.content.text : null;
@@ -9180,7 +9182,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       ? []
       : [
           ...turn.unreadSteers.keys(),
-          ...(error instanceof AgentProcessExitError ? turn.unreadPromptSteers.keys() : []),
+          ...(error instanceof AgentProcessExitError ? turn.unansweredPromptSteers.keys() : []),
         ];
     const stoppedSteers = turn.stopped
       ? [...turn.unreadSteers].flatMap(([messageId, accepted]) => (accepted ? [messageId] : []))

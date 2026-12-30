@@ -313,8 +313,8 @@ try {
     steersUnreadAtExit("exit-read", "parallel work", "report both"),
   ]);
   report.processExit = { unread: unreadAtExit, read: readAtExit };
-  assert.deepEqual(unreadAtExit, ["delivery-more context"], "A message that Gemini did not read must run again.");
-  assert.deepEqual(readAtExit, [], "A message that Gemini read must not run again.");
+  assert.deepEqual(unreadAtExit, ["delivery-more context"], "A message with no answer at the exit must run again.");
+  assert.deepEqual(readAtExit, [], "A message that Gemini answered must not run again.");
   await checkCommandProgress();
   const firstUpdateRelease = join(root, "native-release", "first-update");
   const afterSteerRelease = join(root, "native-release", "after-steer");

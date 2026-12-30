@@ -3096,10 +3096,11 @@ end saves the text and file paths of each message from a person with `restoreHan
 chat or thread carries them once, also after a restart (#45712). A message that the agent runs as a typed command, such
 as `/compact`, goes without the note, and the message after it carries the note (`handoffOnlyHasStoppedSteers`). The note is not saved when the note of removed pictures
 has the text already. Antigravity, Devin and Pi do not report `stoppedSteers`.
-When the provider process ends during a turn, the accepted steers that the turn did not read go back to the queue and run
-in a turn of their own. Codex and the ACP clients report them with `openbot/unread-steers` before `exit`, and an ACP
+When the provider process ends during a turn, the accepted steers that have no answer yet go back to the queue and run
+in a turn of their own. For Codex, this is also a steer that the model took (`#unansweredSteers`), until the agent writes
+text or starts a step: reasoning alone does not count. Codex and the ACP clients report them with `openbot/unread-steers` before `exit`, and an ACP
 session process reports them in `unreadSteers` of its failed turn. For Antigravity and Devin, which steer with a second
-prompt, `unreadPromptSteers` counts a message as read at the first text, thought or tool call after the CLI took it.
+prompt, `unansweredPromptSteers` holds a message until the first text or tool call after the CLI took it.
 OpenBot uses it only when the process ends. `scripts/codex-lost-steer-e2e.ts` and `scripts/antigravity-steer-e2e.ts` check this.
 `scripts/claude-stop-queued-steer-e2e.ts` and `scripts/codex-lost-steer-e2e.ts` check this.
 When OpenBot runs a turn again by itself (a refused
