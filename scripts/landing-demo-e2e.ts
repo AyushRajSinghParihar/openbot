@@ -311,6 +311,19 @@ const VISITOR_ANSWERS: readonly VisitorAnswer[] = [
   {
     slug: "small-business",
     question: "Which follow-ups do you approve?",
+    answer: async (app, choices, page) => {
+      await choices.locator('input[value="Kitchen, 8 days"]').press("2");
+      await page.waitForTimeout(AUTO_ANSWER_MS + 1_000);
+      await app.getByRole("button", { name: "Done", exact: true }).click();
+    },
+    ending: "Your approved follow-ups are ready to send.",
+    file: "follow-ups.md",
+    fileHeading: "Follow-ups",
+    content: [/Kitchen, 8 days\s+Draft/u, /Office, 12 days\s+Ready to send/u, /Garage, 15 days\s+Draft/u],
+  },
+  {
+    slug: "small-business",
+    question: "Which follow-ups do you approve?",
     answer: (app) => app.getByRole("button", { name: "Skip", exact: true }).press("Enter"),
     ending: "The follow-ups stay as drafts.",
     file: "follow-ups.md",

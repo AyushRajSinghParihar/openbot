@@ -196,6 +196,12 @@
   :is(.audience-next, .audience-step-panel[data-active="true"]) .audience-installer-switch::after {
     animation: audience-installer-switch 320ms 900ms var(--openbot-ease-out) both;
   }
+
+  .audience-steps-stage[data-revealed="false"] .audience-step-panel .audience-installer-dragged,
+  .audience-steps-stage[data-revealed="false"] .audience-step-panel .audience-installer-progress::after,
+  .audience-steps-stage[data-revealed="false"] .audience-step-panel .audience-installer-switch::after {
+    animation-play-state: paused;
+  }
 }
 
 @keyframes audience-installer-drag {

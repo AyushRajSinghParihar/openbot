@@ -798,7 +798,11 @@ export function createLandingDemoController(
   const waitForVisitor = () => {
     if (activeRun?.prompt) activeRun.prompt.visitorAnswering = true;
   };
+  const waitForVisitorKey = (event: KeyboardEvent) => {
+    if (event.target instanceof Element && event.target.closest(".question-prompt-page")) waitForVisitor();
+  };
   window.addEventListener("input", waitForVisitor);
+  window.addEventListener("keydown", waitForVisitorKey, true);
 
   return {
     activate: () => {
@@ -819,6 +823,7 @@ export function createLandingDemoController(
       unsubscribeSent();
       unsubscribePrompt();
       window.removeEventListener("input", waitForVisitor);
+      window.removeEventListener("keydown", waitForVisitorKey, true);
       cancelActiveRun();
       cancelActiveDirectRun();
     },

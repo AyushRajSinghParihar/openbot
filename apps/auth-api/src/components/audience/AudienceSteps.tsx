@@ -1,8 +1,13 @@
-import { ProviderLogo, type ProviderLogoVariant } from "@openbot/brand";
+import { ProviderLogo } from "@openbot/brand";
 import { prefersReducedMotion } from "@openbot/ui/utils";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
-import { AUDIENCE_TEXT, type AudienceApproval, type AudiencePageContent } from "../../lib/audience-pages";
+import {
+  AUDIENCE_PROVIDERS,
+  AUDIENCE_TEXT,
+  type AudienceApproval,
+  type AudiencePageContent,
+} from "../../lib/audience-pages";
 import { type DownloadPlatform, detectDownloadPlatform } from "../../lib/download-platforms";
 import { createLandingReveal } from "../landing/createLandingReveal";
 import { LandingIcon } from "../landing/LandingIcon";
@@ -11,12 +16,6 @@ import "./AudienceSteps.css";
 
 const STEP_SHOWN_MS = 3_200;
 const LAST_STEP = AUDIENCE_TEXT.steps.items.length - 1;
-const PLANS: readonly { provider: ProviderLogoVariant; name: string }[] = [
-  { provider: "claude", name: "Claude" },
-  { provider: "codex", name: "ChatGPT" },
-  { provider: "antigravity", name: "Gemini" },
-  { provider: "grok", name: "Grok" },
-];
 
 const KEY_TARGETS: Record<string, (step: number) => number> = {
   ArrowDown: (step) => (step === LAST_STEP ? 0 : step + 1),
@@ -62,6 +61,7 @@ export function AudienceSteps(props: { page: AudiencePageContent }) {
   }
 
   function handleKeyDown(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const target = KEY_TARGETS[event.key];
     if (!target) return;
     event.preventDefault();
@@ -146,7 +146,7 @@ function PlansPicture() {
     <div class="audience-step-plans">
       <p>{text.plans}</p>
       <ul>
-        <For each={PLANS}>
+        <For each={AUDIENCE_PROVIDERS}>
           {(plan, index) => (
             <li class="audience-step-plan">
               <ProviderLogo provider={plan.provider} class="audience-step-plan-logo" />

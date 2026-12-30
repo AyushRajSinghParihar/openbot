@@ -1,13 +1,11 @@
-import { ProviderLogo, type ProviderLogoVariant } from "@openbot/brand";
+import { ProviderLogo } from "@openbot/brand";
 import { createUniqueId, For, onSettled, Show } from "solid-js";
-import { AUDIENCE_TEXT } from "../../lib/audience-pages";
+import { AUDIENCE_PROVIDERS, AUDIENCE_TEXT } from "../../lib/audience-pages";
 import { EXTERNAL_LINK_REL, OPENBOT_DOWNLOAD_PAGE_LINKS } from "../../lib/landing-links";
 import { LandingIcon } from "../landing/LandingIcon";
 import type { AudienceDownload } from "./AudienceDownload";
 import { AudienceInstaller } from "./AudienceInstaller";
 import "./AudienceNextSteps.css";
-
-const PLAN_PROVIDERS = ["claude", "codex", "antigravity", "grok"] as const satisfies readonly ProviderLogoVariant[];
 
 export function AudienceNextSteps(props: { download: AudienceDownload; onBack: () => void }) {
   const headingId = createUniqueId();
@@ -53,8 +51,8 @@ export function AudienceNextSteps(props: { download: AudienceDownload; onBack: (
         <li class="audience-next-step" data-step="plan">
           <div class="audience-next-picture" aria-hidden="true">
             <div class="audience-next-plans">
-              <For each={PLAN_PROVIDERS}>
-                {(provider) => (
+              <For each={AUDIENCE_PROVIDERS}>
+                {({ provider }) => (
                   <span data-provider={provider}>
                     <ProviderLogo provider={provider} />
                   </span>

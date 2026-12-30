@@ -1,7 +1,12 @@
-import { ProviderLogo, type ProviderLogoVariant } from "@openbot/brand";
+import { ProviderLogo } from "@openbot/brand";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { landingAnalytics } from "../../lib/analytics";
-import { AUDIENCE_TEXT, type AudienceExample, type AudiencePageContent } from "../../lib/audience-pages";
+import {
+  AUDIENCE_PROVIDERS,
+  AUDIENCE_TEXT,
+  type AudienceExample,
+  type AudiencePageContent,
+} from "../../lib/audience-pages";
 import { audiencePath } from "../../lib/audience-paths";
 import { GITHUB_STAR_COUNT } from "../../lib/github-stars";
 import { LANDING_MULTIPLAYER_INVITED, LANDING_MULTIPLAYER_PEOPLE } from "../../lib/landing-content";
@@ -25,12 +30,6 @@ import { AudienceSteps } from "./AudienceSteps";
 import { ExampleVisual } from "./ExampleVisual";
 import "./AudiencePage.css";
 
-const TRUST_MODELS: readonly { provider: ProviderLogoVariant; name: string; after: string }[] = [
-  { provider: "claude", name: "Claude", after: ", " },
-  { provider: "codex", name: "ChatGPT", after: ", " },
-  { provider: "antigravity", name: "Gemini", after: ", " },
-  { provider: "grok", name: "Grok", after: " " },
-];
 const TRUST_PEOPLE = [...LANDING_MULTIPLAYER_PEOPLE, LANDING_MULTIPLAYER_INVITED];
 const AUDIENCE_AFTER_DEMO_ID = "after-demo";
 
@@ -126,7 +125,7 @@ function AudienceHero(props: { page: AudiencePageContent } & HeroProps & Downloa
   });
 
   return (
-    <section class="audience-hero" aria-labelledby="audience-title" style={{ "--audience-beam": props.page.beam }}>
+    <section class="audience-hero" aria-labelledby="audience-title">
       <Show when={props.device === "computer"}>
         <LandingBeam
           surface={() => preview}
@@ -191,14 +190,14 @@ function AudienceTrust() {
         {text.stars.count(GITHUB_STAR_COUNT)}
       </a>
       {text.stars.after} {text.models.before}{" "}
-      <For each={TRUST_MODELS}>
-        {(model) => (
+      <For each={AUDIENCE_PROVIDERS}>
+        {(model, index) => (
           <>
             <strong class="audience-trust-model">
               <ProviderLogo provider={model.provider} />
               {model.name}
             </strong>
-            {model.after}
+            {index() < AUDIENCE_PROVIDERS.length - 1 ? ", " : " "}
           </>
         )}
       </For>

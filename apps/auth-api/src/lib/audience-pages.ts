@@ -3,6 +3,13 @@ import { type AudienceSlug, audiencePath } from "./audience-paths";
 import { ADA, GRACE, type LandingTeammate, LINUS } from "./landing-content";
 import { englishPageHead } from "./site-page-head";
 
+export const AUDIENCE_PROVIDERS: readonly { provider: ProviderLogoVariant; name: string }[] = [
+  { provider: "claude", name: "Claude" },
+  { provider: "codex", name: "ChatGPT" },
+  { provider: "antigravity", name: "Gemini" },
+  { provider: "grok", name: "Grok" },
+];
+
 interface AudienceTask {
   agent: LandingTeammate;
   title: string;
