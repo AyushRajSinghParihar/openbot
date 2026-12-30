@@ -39,6 +39,7 @@ interface Scenario {
   readonly weather?: readonly Reply[];
   readonly train?: readonly Reply[];
   readonly last?: string;
+  readonly openPlan?: true;
   readonly beforeJoin?: readonly Reply[];
   readonly spoken: readonly string[];
 }
@@ -209,6 +210,22 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     weather: [final(LISBON)],
     spoken: [`${LISBON} ${TRELLO}`],
   },
+  "gemini-joined-turn-continues": {
+    voice: "gemini",
+    asks: [WEATHER],
+    weather: [note(LISBON)],
+    openPlan: true,
+    spoken: [`${LISBON} ${TRELLO} OK.`],
+  },
+  "gemini-own-turn-continues-after-join": {
+    voice: "gemini",
+    task: "",
+    asks: [TASK, WEATHER],
+    beforeJoin: [final(TRELLO)],
+    last: LISBON,
+    openPlan: true,
+    spoken: [TRELLO, `${LISBON} OK.`],
+  },
   "gemini-visual-after-joined": {
     voice: "gemini",
     asks: [WEATHER],
@@ -267,7 +284,7 @@ const sayLine = (t, u, line) => {
 const user = (t, u, input) => item(t, u, { type: "userMessage", id: "user-" + P + "-" + (++items), content: input });
 const done = (t, u, text) => { say(t, u, text, "final_answer"); write({ method: "turn/completed", params: { threadId: t, turn: { id: u, status: "completed" } } }); };
 const held = new Map(), questions = new Map();
-const hold = (t, u, final) => { held.set(t + "/" + u, true); const timer = setInterval(() => { if (!held.has(t + "/" + u)) return clearInterval(timer); if (!control().release) return; clearInterval(timer); held.delete(t + "/" + u); done(t, u, final); }, 25); };
+const hold = (t, u, final) => { held.set(t + "/" + u, true); const timer = setInterval(() => { if (!held.has(t + "/" + u)) return clearInterval(timer); if (!control().release) return; clearInterval(timer); held.delete(t + "/" + u); if (control().openPlan) write({ method: "turn/plan/updated", params: { threadId: t, turnId: u, plan: [{ step: "Read the board", status: "completed" }, { step: "Close the board", status: "inProgress" }] } }); done(t, u, final); }, 25); };
 setInterval(() => { const c = control(); if (!relayThread || !c.ask || c.askId === asked) return; asked = c.askId;
   write({ method: "thread/realtime/transcript/done", params: { threadId: relayThread, role: "user", text: c.ask } });
   write({ method: "thread/realtime/itemAdded", params: { threadId: relayThread, item: { type: "handoff_request", handoff_id: c.askId, input_transcript: c.ask } } }); }, 25).unref();
@@ -364,7 +381,12 @@ async function runScenario(name: string, scenario: Scenario) {
   const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
   const replies = { weather: scenario.weather ?? [], train: scenario.train ?? [] };
-  const control = { replies, last: scenario.last ?? TRELLO, beforeJoin: scenario.beforeJoin };
+  const control = {
+    replies,
+    last: scenario.last ?? TRELLO,
+    beforeJoin: scenario.beforeJoin,
+    openPlan: scenario.openPlan,
+  };
   const setControl = async (value: ControlChange) => {
     await writeFile(`${controlPath}.next`, JSON.stringify({ ...control, ...value }));
     await rename(`${controlPath}.next`, controlPath);

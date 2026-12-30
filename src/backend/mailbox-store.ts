@@ -3785,13 +3785,17 @@ export class MailboxStore {
   }
 
   joinedOtherWorkAt(deliveryId: string): string | null {
-    return this.steeredIntoOtherWork(deliveryId) ? (this.#deliveryById(deliveryId)?.steeredAt ?? null) : null;
+    const delivery = this.#deliveryById(deliveryId);
+    return delivery?.joinedAt ?? (this.steeredIntoOtherWork(deliveryId) ? delivery?.steeredAt : null) ?? null;
   }
 
   joinTimesOfTurn(agentId: string, turnId: string): string[] {
     return deliveriesForTurn(this.#deliveriesByTurnIndex(), turnId)
-      .flatMap(({ recipientAgentId, turnId: joinedTurnId, id, steeredAt }) =>
-        recipientAgentId === agentId && joinedTurnId === turnId && id !== turnId && steeredAt ? [steeredAt] : [],
+      .flatMap((delivery) =>
+        delivery.recipientAgentId === agentId &&
+        (delivery.turnId === turnId || delivery.planContinuation?.turnIds.includes(turnId))
+          ? (this.joinedOtherWorkAt(delivery.id) ?? [])
+          : [],
       )
       .sort();
   }
