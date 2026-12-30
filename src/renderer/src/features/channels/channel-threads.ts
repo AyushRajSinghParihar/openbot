@@ -9,6 +9,8 @@ import {
 import type { SidebarAgentThreads } from "@openbot/ui/features/sidebar/sidebar-types";
 import { currentText } from "@openbot/ui/text";
 import { type ThreadWaits, taskWaitsFor } from "../agent-threads/conversation-threads";
+import { threadIdsOnScreen } from "../agents/agent-thread-attention";
+import type { ConversationController } from "../conversation/conversation-controller-context";
 import type { ConversationThreads, SideThread } from "../conversation/conversation-types";
 import type { ChannelConversation } from "./channel-conversation";
 import type { ChannelThreadTabs } from "./channel-thread-tabs";
@@ -51,11 +53,27 @@ function threadItems(threads: readonly ChannelSideThread[], waits: ThreadWaits):
   return threads.map((thread) => threadItem(thread, waits));
 }
 
-export function waitingChannelThread(input: ChannelThreadsInput, channelId: string): string | undefined {
+export function channelRowTarget(
+  input: ChannelThreadsInput & { panels: Pick<ConversationController, "rightPanels" | "sidePanels"> },
+  channelId: string,
+  chatShown: boolean,
+): string {
+  const { channels, tabs, panels } = input;
+  const selectedId = channels.state.selectedId;
+  const shownIds = chatShown
+    ? threadIdsOnScreen(
+        channelId,
+        { activeId: () => selectedId ?? channelId, sideIds: (id) => [...tabs.sideIds(id)] },
+        panels,
+      )
+    : [];
   const waits = input.waits();
-  return shownThreads(input, channelId).find(
-    (thread) => !thread.archived && threadStatus(thread, waits).kind === "waiting",
-  )?.id;
+  const open = shownThreads(input, channelId).filter((thread) => !thread.archived);
+  const waiting = open.find((thread) => threadStatus(thread, waits).kind === "waiting");
+  if (waiting && !shownIds.includes(waiting.id)) return waiting.id;
+  const channelUnread = channels.state.channels.find((channel) => channel.id === channelId)?.unreadCount ?? 0;
+  if (channelUnread > 0 || (chatShown && selectedId !== channelId)) return channelId;
+  return open.find((thread) => thread.unreadCount > 0 && !shownIds.includes(thread.id))?.id ?? channelId;
 }
 
 export function withThreadActivity<Channel extends ChannelSummary>(

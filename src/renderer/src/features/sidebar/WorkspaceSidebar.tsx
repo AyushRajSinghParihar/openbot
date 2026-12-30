@@ -41,7 +41,7 @@ import {
   threadWaitsOf,
 } from "../agents/agent-thread-attention";
 import { useAgents } from "../agents/agents-context";
-import { sidebarChannelThreads, waitingChannelThread, withThreadActivity } from "../channels/channel-threads";
+import { channelRowTarget, sidebarChannelThreads, withThreadActivity } from "../channels/channel-threads";
 import { useChannels, useChannelThreadTabs } from "../channels/channels-context";
 import { useDesktopChatLinks } from "../chat-links/desktop-chat-links";
 import { useConversation } from "../conversation/conversation-context";
@@ -287,8 +287,8 @@ export function WorkspaceSidebar(props: {
   );
   const openChannel = (channelId: string) => {
     const shown = channels.openChannelId() === channelId;
-    const waiting = shown || !channelThreads() ? undefined : waitingChannelThread(channelThreadsInput, channelId);
-    void channels.open(waiting ?? channelId);
+    const input = { ...channelThreadsInput, panels: conversationController };
+    void channels.open(channelThreads() ? channelRowTarget(input, channelId, shown) : channelId);
   };
   const agentJumpOrder = () =>
     sidebarAgentJumpOrder(orderedAgents(), {
