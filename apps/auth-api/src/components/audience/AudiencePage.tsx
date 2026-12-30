@@ -116,7 +116,6 @@ function AudienceContent(props: { page: AudiencePageContent } & HeroProps & Down
 function AudienceHero(props: { page: AudiencePageContent } & HeroProps & DownloadProps) {
   const previewReady = latch();
   const beamImpact = latch();
-  const text = AUDIENCE_TEXT.price;
   let copy: HTMLDivElement | undefined;
   let action: HTMLDivElement | undefined;
   let preview: HTMLElement | undefined;
@@ -130,7 +129,9 @@ function AudienceHero(props: { page: AudiencePageContent } & HeroProps & Downloa
         <LandingBeam
           surface={() => preview}
           source={props.beamSource}
-          avoid={() => (copy ? [...copy.children] : [])}
+          avoid={() =>
+            copy ? [...copy.querySelectorAll("h1 span span, .audience-intro span, .audience-hero-action")] : []
+          }
           beamPosition={beamPositionInside(preview)}
           color={props.page.beam}
           tint={() => props.page.beam}
@@ -140,10 +141,16 @@ function AudienceHero(props: { page: AudiencePageContent } & HeroProps & Downloa
       </Show>
       <div ref={copy} class="audience-hero-copy">
         <h1 id="audience-title" class="landing-hero-line" style={{ "--landing-hero-line": 0 }}>
-          <For each={props.page.heading.split("\n")}>{(line) => <span>{line} </span>}</For>
+          <For each={props.page.heading.split("\n")}>
+            {(line) => (
+              <span>
+                <span>{line}</span>{" "}
+              </span>
+            )}
+          </For>
         </h1>
         <p class="audience-intro landing-hero-line" style={{ "--landing-hero-line": 1 }}>
-          {props.page.intro}
+          <span>{props.page.intro}</span>
         </p>
         <div id="download" class="audience-hero-actions landing-hero-line" style={{ "--landing-hero-line": 2 }}>
           <div ref={action} class="audience-hero-action audience-for-computer">
@@ -152,9 +159,6 @@ function AudienceHero(props: { page: AudiencePageContent } & HeroProps & Downloa
           <div id={AUDIENCE_PHONE_ID} class="audience-hero-action audience-for-phone">
             <AudiencePhoneForm slug={props.page.slug} />
           </div>
-          <p class="audience-price">
-            <strong>{text.personal}</strong> <span>{text.work}</span> <span>{text.plan}</span>
-          </p>
         </div>
       </div>
       <div class="audience-demo audience-for-computer">
