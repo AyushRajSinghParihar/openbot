@@ -721,18 +721,9 @@ const GOOGLE_APP_USE_WORDS = [
 ];
 const OTHER_SUGGESTION_WORDS = ["skill", "skills", "learning", "memory", "proactivity", "proactive"];
 const TABLE_WORDS = ["table", "tables"];
-const TABLE_DATA_WORDS = ["records", "rows", "database", "data"];
-const CHAT_TABLE_WORDS = [
-  "chat",
-  "message",
-  "messages",
-  "reply",
-  "replies",
-  "markdown",
-  "format",
-  "formatting",
-  "style",
-];
+const TABLE_DATA_WORDS = ["records", "rows", "database"];
+const TABLE_DATA_OWNER_WORDS = ["shared", "agent", "agents"];
+const CHAT_TABLE_WORDS = ["message", "messages", "reply", "replies", "markdown", "formatting", "style", "width"];
 const TYPING_HELP_WORDS = ["autocomplete", "autocompletion", "ghost"];
 
 function asksAboutGoogleAppUse(query: readonly string[]): boolean {
@@ -748,7 +739,8 @@ function asksAboutTables(query: readonly string[]): boolean {
   if (query.some((term) => CHAT_TABLE_WORDS.includes(term))) return false;
   return (
     query.some((term) => TABLE_WORDS.includes(term)) ||
-    (query.includes("shared") && query.some((term) => TABLE_DATA_WORDS.includes(term)))
+    (query.some((term) => TABLE_DATA_OWNER_WORDS.includes(term)) &&
+      query.some((term) => TABLE_DATA_WORDS.includes(term)))
   );
 }
 
@@ -837,10 +829,10 @@ const SERVER_PLACES: readonly ServerPlaceEntry[] = [
   {
     title: "Tables",
     place:
-      "On a computer (also in a browser at openbot.run/app): open the main chat of any agent, click the agent's name at the top to open the agent settings, then Knows > Tables, and select a table. On the phone app: the agent's settings > Tables shows only the names and the number of records. Tables is not in the narrow bar on the left or in More, and no setting puts it there.",
+      "On a computer (also in a browser at openbot.run/app): open the main chat of any agent, click the agent's name at the top to open the agent settings, then Knows > Tables, and select a table. On the phone app: the agent's settings > Tables lists the tables, but does not open their records. Tables is not in the narrow bar on the left or in More, and no setting puts it there.",
     about:
-      "The shared tables where agents keep records between tasks. Every agent of the server uses the same tables, so any agent's settings show them all. On a computer, the user can search, sort and filter the records of a table and export them as a CSV file. On a server of another computer, only its owner and admins see Tables; a member asks them.",
-    words: "tables table shared records rows",
+      "The shared tables where agents keep records between tasks. Every agent of the server uses the same tables, so any agent's settings show them all. On a computer, the user can search, sort and filter the records of a table and export them as a CSV file. The list also deletes a table, for every agent. On a server of another computer, only its owner and admins see Tables; a member asks them.",
+    words: "tables table shared records rows database",
     matchesQuery: asksAboutTables,
     shownBesideOthers: true,
   },

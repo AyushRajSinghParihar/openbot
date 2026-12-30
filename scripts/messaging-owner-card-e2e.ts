@@ -912,7 +912,9 @@ try {
     "shared tables",
     "Tables button left toolbar",
     "view table records",
-    "shared database",
+    "agent database",
+    "open tables from chat",
+    "tables export format",
   ];
   const otherTableQueries = ["markdown table style", "table width in chat", "airtable", "record voice"];
   const serverQuery = "server vault";
