@@ -507,6 +507,7 @@ export const messages = {
   },
   "mobile.chat.message.oneFile": "Один файл",
   "mobile.chat.message.text": "Текст сообщения",
+  "mobile.chat.message.showFull": "Показать всё сообщение",
   "mobile.chat.message.addReaction": "Добавить реакцию",
   "mobile.chat.message.react": "Отреагировать: {emoji}",
   "mobile.chat.message.moreEmoji": "Ещё эмодзи",

@@ -429,6 +429,7 @@ export const messages = {
   },
   "mobile.chat.message.oneFile": "Tek dosya",
   "mobile.chat.message.text": "Mesaj metni",
+  "mobile.chat.message.showFull": "Mesajın tamamını göster",
   "mobile.chat.message.addReaction": "Tepki ekle",
   "mobile.chat.message.react": "{emoji} ile tepki ver",
   "mobile.chat.message.moreEmoji": "Daha fazla emoji",

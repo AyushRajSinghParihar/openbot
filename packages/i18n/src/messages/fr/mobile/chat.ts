@@ -439,6 +439,7 @@ export const messages = {
   },
   "mobile.chat.message.oneFile": "Un fichier",
   "mobile.chat.message.text": "Texte du message",
+  "mobile.chat.message.showFull": "Afficher tout le message",
   "mobile.chat.message.addReaction": "Ajouter une réaction",
   "mobile.chat.message.react": "Réagir avec {emoji}",
   "mobile.chat.message.moreEmoji": "Plus d’emoji",

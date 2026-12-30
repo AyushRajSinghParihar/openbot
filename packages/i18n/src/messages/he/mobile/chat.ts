@@ -431,6 +431,7 @@ export const messages = {
   },
   "mobile.chat.message.oneFile": "קובץ אחד",
   "mobile.chat.message.text": "טקסט ההודעה",
+  "mobile.chat.message.showFull": "הצגת ההודעה המלאה",
   "mobile.chat.message.addReaction": "הוספת תגובה",
   "mobile.chat.message.react": "תגובה עם {emoji}",
   "mobile.chat.message.moreEmoji": "עוד אימוג'ים",

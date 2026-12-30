@@ -275,14 +275,22 @@ export function useMessageFileOpener(serverId: string) {
   return { open, viewer };
 }
 
-export function SharedFileLinks({ serverId, children }: { serverId: string; children: ReactNode }) {
+export function SharedFileLinks({
+  serverId,
+  agentId,
+  children,
+}: {
+  serverId: string;
+  agentId?: string | undefined;
+  children: ReactNode;
+}) {
   const { open, viewer } = useMessageFileOpener(serverId);
   const actions = useMemo<OpenMessageFile>(() => {
     const opener = (target: ReturnType<typeof messageLinkFileTargets>) =>
       target ? () => void open(target.file, target.written) : null;
-    const link = (href: string) => opener(messageLinkFileTargets(href, undefined));
-    return { code: (text) => opener(messageFileTarget(text, null, undefined)), link, image: link };
-  }, [open]);
+    const link = (href: string) => opener(messageLinkFileTargets(href, agentId));
+    return { code: (text) => opener(messageFileTarget(text, null, agentId)), link, image: link };
+  }, [open, agentId]);
   return (
     <ChatFileActionsContext value={actions}>
       {children}

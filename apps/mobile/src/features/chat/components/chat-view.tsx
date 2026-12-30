@@ -115,6 +115,7 @@ import {
   sentMessagePlace,
   sentMessageRow,
 } from "../model/sent-messages";
+import { shownMessageText } from "../model/shown-message-text";
 import { retainConfirmedAttachments } from "../model/upload-chat-attachments";
 import { voiceAccent, voicePalette } from "../model/voice-palette";
 import { rememberImageDimensions } from "./attachment-preview";
@@ -392,7 +393,9 @@ export function ChatView({
   ]);
   const [replyTarget, setReplyTarget] = useState<ChatBubbleMessage | null>(null);
   const [selection, setSelection] = useState<{ message: ChatBubbleMessage; selected: string } | null>(null);
-  const selectionQuote = selection ? selection.selected.trim() || markdownPlainText(selection.message.body) : "";
+  const selectionQuote = selection
+    ? selection.selected.trim() || markdownPlainText(shownMessageText(selection.message))
+    : "";
   const [replyFocusVersion, setReplyFocusVersion] = useState(0);
   const draftChat = useMemo(
     () => ({ kind: target.kind, serverId: target.serverId, id: target.id }),

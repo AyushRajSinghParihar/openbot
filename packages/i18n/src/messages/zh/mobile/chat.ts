@@ -413,6 +413,7 @@ export const messages = {
   "mobile.chat.message.saveImagesToPhotos": { one: "把图片保存到照片", other: "把 {count} 张图片保存到照片" },
   "mobile.chat.message.oneFile": "单个文件",
   "mobile.chat.message.text": "消息内容",
+  "mobile.chat.message.showFull": "显示完整消息",
   "mobile.chat.message.addReaction": "添加表情回应",
   "mobile.chat.message.react": "回应 {emoji}",
   "mobile.chat.message.moreEmoji": "更多表情符号",

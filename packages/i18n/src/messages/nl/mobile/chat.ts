@@ -392,6 +392,7 @@ export const messages = {
   },
   "mobile.chat.message.oneFile": "Eén bestand",
   "mobile.chat.message.text": "Berichttekst",
+  "mobile.chat.message.showFull": "Hele bericht tonen",
   "mobile.chat.message.addReaction": "Voeg reactie toe",
   "mobile.chat.message.react": "Reageer met {emoji}",
   "mobile.chat.message.moreEmoji": "Meer emoji",

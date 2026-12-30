@@ -172,6 +172,7 @@ import { type BubbleTone, bubbleTone } from "../model/bubble-tone";
 import { parseFinishedChatMarkdown, preloadChatMarkdown } from "../model/chat-markdown-parser";
 import { mentionDraft } from "../model/chat-mentions";
 import type { ChatTarget } from "../model/chat-target";
+import { storeCodePreview } from "../model/code-preview-store";
 import {
   type MessageFileTarget,
   messageChipFileNames,
@@ -184,6 +185,7 @@ import { messageTime } from "../model/message-time";
 import { isOutboxRowId } from "../model/outbox";
 import { placedPagesOf, summariesOnReplies } from "../model/placed-pages";
 import { isReplyInProgress, isStreamingReply, savedChatWorks } from "../model/reply-reveal";
+import { readsAsMarkdown, shownMessageText } from "../model/shown-message-text";
 import { uploadProgressAt } from "../model/upload-progress";
 import { ChatAgentNotice } from "./chat-agent-notice";
 import { type AttachmentTint, ChatAttachmentView } from "./chat-attachment";
@@ -965,7 +967,9 @@ const MessageRow = memo(function MessageRow({
   );
   const speaker = message.kind === "message" && message.speaker ? agentsById.get(message.speaker.id) : undefined;
   const fileAgentId = message.kind !== "message" ? undefined : message.speaker ? speaker?.id : shared.fileAgentId;
-  const fileBody = message.kind === "message" ? message.body : "";
+  const pageIds = shared.placedPages.pagesByReply.get(message.id);
+  const fileBody = message.kind !== "message" ? "" : pageIds ? message.body : shownMessageText(message);
+  const cut = message.kind === "message" && fileBody.length < message.body.length;
   const finishedBody = message.kind !== "message" || !isStreamingReply(message);
   const looseTables = message.kind === "message";
   const agentReply = message.kind === "message" && message.author === "agent";
@@ -973,7 +977,6 @@ const MessageRow = memo(function MessageRow({
     () => chatMarkdownHasTable(fileBody, finishedBody, looseTables, agentReply),
     [fileBody, finishedBody, looseTables, agentReply],
   );
-  const pageIds = shared.placedPages.pagesByReply.get(message.id);
   const placedPageMessages = shared.placedPageMessages;
   const drawPage = useCallback(
     (messageId: string) => {
@@ -1354,7 +1357,7 @@ const MessageRow = memo(function MessageRow({
                 </View>
                 {selecting ? (
                   <ChatSelectableText
-                    text={markdownPlainText(message.body)}
+                    text={markdownPlainText(fileBody)}
                     color={textColor}
                     onHeight={setSelectionHeight}
                     onSelectionChange={actions.selectionChange}
@@ -1363,6 +1366,21 @@ const MessageRow = memo(function MessageRow({
               </View>,
             )
           )
+        ) : null}
+        {cut && !selecting ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            className={message.author === "user" ? "self-end" : "self-start"}
+            onPress={() =>
+              openFullMessage(messageSourceText(message).trim(), t("mobile.chat.message.text"), shared.remoteContent, {
+                serverId,
+                agentId: fileAgentId,
+              })
+            }
+          >
+            <Button.Label>{t("mobile.chat.message.showFull")}</Button.Label>
+          </Button>
         ) : null}
       </Animated.View>
     );
@@ -2188,6 +2206,23 @@ function messageSourceText(message: ChatBubbleMessage): string {
   return expandAttachmentReferences(expandChatTagReferences(withChatPageTitles(message.body)), (reference) =>
     attachmentNames.get(reference.attachmentId),
   );
+}
+
+function openFullMessage(
+  source: string,
+  title: string,
+  remoteContent: boolean,
+  message: { serverId: string; agentId: string | undefined },
+): void {
+  const previewId = storeCodePreview({
+    kind: readsAsMarkdown(source) ? "markdown" : "text",
+    source,
+    title,
+    remoteContent,
+    looseTables: true,
+    message,
+  });
+  router.push({ pathname: "/code-preview/[previewId]", params: { previewId } });
 }
 
 function messageCopyText(message: ChatBubbleMessage): string {

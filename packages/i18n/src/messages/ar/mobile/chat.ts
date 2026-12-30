@@ -529,6 +529,7 @@ export const messages = {
   },
   "mobile.chat.message.oneFile": "ملف واحد",
   "mobile.chat.message.text": "نص الرسالة",
+  "mobile.chat.message.showFull": "عرض الرسالة كاملة",
   "mobile.chat.message.addReaction": "إضافة تفاعل",
   "mobile.chat.message.react": "التفاعل بـ {emoji}",
   "mobile.chat.message.moreEmoji": "المزيد من الرموز التعبيرية",

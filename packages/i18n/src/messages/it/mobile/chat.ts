@@ -434,6 +434,7 @@ export const messages = {
   "mobile.chat.message.saveImagesToPhotos": { one: "Salva immagine in Foto", other: "Salva {count} immagini in Foto" },
   "mobile.chat.message.oneFile": "Un file",
   "mobile.chat.message.text": "Testo del messaggio",
+  "mobile.chat.message.showFull": "Mostra tutto il messaggio",
   "mobile.chat.message.addReaction": "Aggiungi una reazione",
   "mobile.chat.message.react": "Reagisci con {emoji}",
   "mobile.chat.message.moreEmoji": "Altre emoji",

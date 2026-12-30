@@ -10,6 +10,7 @@ export interface CodePreviewEntry {
   remoteContent?: boolean;
   looseTables?: boolean;
   math?: boolean;
+  message?: { serverId: string; agentId: string | undefined };
 }
 
 export const { store: storeCodePreview, entry: codePreview } = createEntryStore<CodePreviewEntry>();
