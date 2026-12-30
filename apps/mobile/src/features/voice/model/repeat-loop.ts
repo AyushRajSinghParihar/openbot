@@ -5,7 +5,9 @@ const EXTRA_REPEATED_LETTERS = 10;
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 const LETTER = /\p{L}/u;
 const WORD_GAP = /[\s、，。！？\p{Ps}\p{Pe}]/u;
-const OPENING_MARKS = /[^\s、，。！？\p{Pe}\p{Pf}]*$/u;
+const COMBINING_MARK = /\p{M}/u;
+const OPENING_MARKS = /(?:[\p{Ps}\p{Pi}¡¿]|(?<=^|\s)["'])*$/u;
+const DANGLING_END = /[\s\p{Pd}]+$/u;
 const SENTENCE_GAP = /[.!?…。！？]/u;
 
 interface Letter {
@@ -37,7 +39,7 @@ function withoutExtraCopies(text: string): string {
   if (first === 0 && after === letters.length) return "";
   const from = first === 0 ? 0 : endOfFirstCopy(letters, first + period, period);
   const beforeCut = text.slice(0, copyStart(letters[from]));
-  if (after === letters.length) return beforeCut.trimEnd();
+  if (after === letters.length) return beforeCut.replace(DANGLING_END, "");
   const extraCopies = Math.floor((after - from) / period) - 1;
   const next = letters[from + extraCopies * period];
   const cutsInsideWord = from > 0 && !WORD_GAP.test(letters[from]?.gap ?? "") && WORD_GAP.test(next?.gap ?? "");
@@ -55,7 +57,9 @@ function lettersOf(text: string): Letter[] {
   let start = 0;
   let gap = "";
   for (const character of text) {
-    if (LETTER_OR_DIGIT.test(character)) {
+    const previous = letters.at(-1);
+    if (previous && !gap && COMBINING_MARK.test(character)) previous.key += character;
+    else if (LETTER_OR_DIGIT.test(character)) {
       letters.push({ key: character.toLowerCase(), start, gap });
       gap = "";
     } else gap += character;
@@ -90,7 +94,7 @@ function endOfFirstCopy(letters: readonly Letter[], earliest: number, period: nu
   for (let index = earliest + period - 1; index >= earliest; index -= 1) {
     const gap = letters[index]?.gap ?? "";
     if (SENTENCE_GAP.test(gap) && WORD_GAP.test(gap)) return index;
-    if (WORD_GAP.test(gap)) wordStart ??= index;
+    if (WORD_GAP.test(gap) || WORD_GAP.test(letters[index - period]?.gap ?? "")) wordStart ??= index;
   }
   return wordStart ?? earliest;
 }
