@@ -124,7 +124,8 @@
         "type": "changed",
         "items": [
           "Cada servidor agora recebe 50.000 chamadas gratuitas de Gmail, Google Calendar e Google Drive por mês. Antes, eram 5.000.",
-          "A visualização do computador de um servidor em que você entrou abre mais rápido. A diferença é maior em conexões lentas."
+          "A visualização do computador de um servidor em que você entrou abre mais rápido. A diferença é maior em conexões lentas.",
+          "Tabelas saiu da barra da esquerda e de Mais. Suas tabelas não mudaram. Selecione Tabelas nas configurações do agente e depois uma tabela para ver os registros."
         ]
       },
       {
@@ -280,7 +281,7 @@
         "type": "added",
         "items": [
           "Use tópicos em um canal. Selecione “Novo tópico” no menu do canal. Os agentes podem trabalhar em vários tópicos ao mesmo tempo, e cada tópico mantém as próprias mensagens.",
-          "Veja o que seus agentes guardam em suas tabelas. Abra Tabelas em Mais na barra da esquerda para pesquisar, ordenar e filtrar os registros, ou para exportá-los como um arquivo CSV.",
+          "Veja o que seus agentes guardam em suas tabelas. Nas configurações do agente, selecione Tabelas e depois uma tabela para pesquisar, ordenar e filtrar os registros, ou para exportá-los como um arquivo CSV.",
           "Escolha um modelo para cada rotina de um agente. Abra a rotina e use “Modelo”.",
           "Inicie uma conversa por voz em um tópico. O botão de voz fica na caixa de mensagem de um tópico depois da primeira mensagem.",
           "Execute uma etapa de agente de fluxo de trabalho em um tópico próprio. Selecione a etapa e clique em “Executar em um tópico separado”. Depois, você pode escrever ao agente no chat principal enquanto a etapa é executada.",

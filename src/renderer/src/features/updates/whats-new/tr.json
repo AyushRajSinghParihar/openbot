@@ -122,7 +122,8 @@
         "type": "changed",
         "items": [
           "Her sunucu artık ayda 50.000 ücretsiz Gmail, Google Calendar ve Google Drive çağrısı alır. Önceden bu sayı 5.000 idi.",
-          "Katıldığınız sunucudaki Bilgisayar görünümü daha hızlı açılır. Bu, yavaş bağlantıda en çok fark yaratır."
+          "Katıldığınız sunucudaki Bilgisayar görünümü daha hızlı açılır. Bu, yavaş bağlantıda en çok fark yaratır.",
+          "“Tablolar” sol gezinme çubuğundan ve “Daha fazla” bölümünden kaldırıldı. Tablolarınız değişmedi. Kayıtları görmek için ajan ayarlarında “Tablolar”ı, ardından bir tablo seçin."
         ]
       },
       {
@@ -278,7 +279,7 @@
         "type": "added",
         "items": [
           "Bir kanalda mesaj dizileri kullanın. Kanal menüsünden “Yeni mesaj dizisi” seçeneğini seçin. Ajanlar aynı anda birkaç mesaj dizisinde çalışabilir ve her mesaj dizisi kendi mesajlarını tutar.",
-          "Ajanlarınızın tablolarında sakladıklarını görün. Kayıtları aramak, sıralamak ve filtrelemek ya da CSV dosyası olarak dışa aktarmak için sol gezinme çubuğunda “Daha fazla” bölümünden “Tablo listesi”ni açın.",
+          "Ajanlarınızın tablolarında sakladıklarını görün. Kayıtları aramak, sıralamak ve filtrelemek ya da CSV dosyası olarak dışa aktarmak için ajan ayarlarında “Tablolar”ı, ardından bir tablo seçin.",
           "Bir ajanın her rutini için model seçin. Rutini açın ve “Model” seçeneğini kullanın.",
           "Bir mesaj dizisinde sesli konuşma başlatın. Ses düğmesi, mesaj dizisinin ilk mesajından sonra o dizinin mesaj kutusunda bulunur.",
           "Bir iş akışı ajanının adımını kendi mesaj dizisinde çalıştırın. Adımı seçin ve “Ayrı bir dizide çalıştır” seçeneğine tıklayın. Adım çalışırken ajana ana sohbetinde yazabilirsiniz.",

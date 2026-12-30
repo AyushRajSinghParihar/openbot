@@ -124,7 +124,8 @@
         "type": "changed",
         "items": [
           "Ogni server ora riceve 50.000 chiamate gratuite al mese per Gmail, Google Calendar e Google Drive. Prima ne riceveva 5.000.",
-          "La visualizzazione del computer di un server a cui ti sei unito si apre più in fretta. Il vantaggio è più evidente con una connessione lenta."
+          "La visualizzazione del computer di un server a cui ti sei unito si apre più in fretta. Il vantaggio è più evidente con una connessione lenta.",
+          "Tabelle è scomparsa dalla barra a sinistra e da Altro. Le tue tabelle non sono cambiate. Seleziona Tabelle nelle impostazioni dell’agente, poi una tabella per vedere i suoi record."
         ]
       },
       {
@@ -278,7 +279,7 @@
         "type": "added",
         "items": [
           "Usa i thread in un canale. Seleziona “Nuovo thread” nel menu del canale. Gli agenti possono lavorare in più thread contemporaneamente, e ogni thread conserva i propri messaggi.",
-          "Vedi cosa conservano i tuoi agenti nelle loro tabelle. Apri Tabelle condivise da Altro nella barra a sinistra per cercare, ordinare e filtrare i record, oppure per esportarli come file CSV.",
+          "Vedi cosa conservano i tuoi agenti nelle loro tabelle. Nelle impostazioni dell’agente seleziona Tabelle, poi una tabella per cercare, ordinare e filtrare i record, oppure per esportarli come file CSV.",
           "Scegli un modello per ogni routine di un agente. Apri la routine e usa “Modello”.",
           "Avvia una conversazione vocale in un thread. Il pulsante vocale si trova nella casella dei messaggi di un thread, dopo il primo messaggio.",
           "Esegui un passaggio di un agente del workflow nel suo thread. Seleziona il passaggio e fai clic su “Esegui in un thread separato”. Poi puoi scrivere all’agente nella chat principale mentre il passaggio lavora.",

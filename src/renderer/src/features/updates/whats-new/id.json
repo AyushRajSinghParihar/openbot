@@ -122,7 +122,8 @@
         "type": "changed",
         "items": [
           "Setiap server kini mendapat 50.000 panggilan gratis Gmail, Google Calendar, dan Google Drive setiap bulan. Sebelumnya, jumlahnya 5.000.",
-          "Tampilan komputer pada server yang Anda ikuti terbuka lebih cepat. Ini paling terasa pada koneksi yang lambat."
+          "Tampilan komputer pada server yang Anda ikuti terbuka lebih cepat. Ini paling terasa pada koneksi yang lambat.",
+          "Tabel telah dihapus dari bilah kiri dan dari Lainnya. Tabel Anda tidak berubah. Pilih Tabel di pengaturan agen, lalu pilih sebuah tabel untuk melihat catatannya."
         ]
       },
       {
@@ -274,7 +275,7 @@
         "type": "added",
         "items": [
           "Gunakan utas dalam saluran. Pilih “Utas baru” di menu saluran. Agen dapat bekerja di beberapa utas pada waktu yang sama, dan setiap utas menyimpan pesannya sendiri.",
-          "Lihat apa yang disimpan agen Anda di tabelnya. Buka Tabel dari Lainnya di bilah kiri untuk mencari, mengurutkan dan memfilter catatan, atau mengekspornya sebagai file CSV.",
+          "Lihat apa yang disimpan agen Anda di tabelnya. Di pengaturan agen, pilih Tabel, lalu pilih sebuah tabel untuk mencari, mengurutkan dan memfilter catatan, atau mengekspornya sebagai file CSV.",
           "Pilih model untuk setiap rutinitas agen. Buka rutinitas dan gunakan “Model”.",
           "Mulai percakapan suara dalam utas. Tombol suara ada di kotak pesan utas setelah pesan pertama.",
           "Jalankan langkah agen alur kerja di utasnya sendiri. Pilih langkah lalu klik “Jalankan di utas terpisah”. Anda kemudian dapat menulis ke agen di obrolan utama selagi langkah itu berjalan.",

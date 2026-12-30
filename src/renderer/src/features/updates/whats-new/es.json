@@ -124,7 +124,8 @@
         "type": "changed",
         "items": [
           "Cada servidor recibe ahora 50.000 llamadas gratuitas al mes para Gmail, Google Calendar y Google Drive. Antes recibía 5.000.",
-          "La vista del equipo de un servidor al que te has unido se abre más rápido. Esto ayuda sobre todo con una conexión lenta."
+          "La vista del equipo de un servidor al que te has unido se abre más rápido. Esto ayuda sobre todo con una conexión lenta.",
+          "Tablas ha desaparecido de la barra izquierda y de Más. Tus tablas no han cambiado. Selecciona Tablas en los ajustes del agente y luego una tabla para ver sus registros."
         ]
       },
       {
@@ -280,7 +281,7 @@
         "type": "added",
         "items": [
           "Usa hilos en un canal. Selecciona «Nuevo hilo» en el menú del canal. Los agentes pueden trabajar en varios hilos a la vez, y cada hilo guarda sus propios mensajes.",
-          "Consulta lo que tus agentes guardan en sus tablas. Abre Tablas desde Más en la barra izquierda para buscar, ordenar y filtrar los registros, o para exportarlos como archivo CSV.",
+          "Consulta lo que tus agentes guardan en sus tablas. En los ajustes del agente, selecciona Tablas y luego una tabla para buscar, ordenar y filtrar los registros, o para exportarlos como archivo CSV.",
           "Elige un modelo para cada rutina de un agente. Abre la rutina y usa «Modelo».",
           "Inicia una conversación por voz en un hilo. El botón de voz está en el cuadro de mensaje de un hilo, después de su primer mensaje.",
           "Ejecuta un paso de agente de un flujo de trabajo en su propio hilo. Selecciona el paso y haz clic en «Ejecutar en un hilo aparte». Después, puedes escribir al agente en su chat principal mientras el paso se ejecuta.",

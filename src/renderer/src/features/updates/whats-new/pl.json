@@ -122,7 +122,8 @@
         "type": "changed",
         "items": [
           "Każdy serwer dostaje teraz 50 000 darmowych wywołań Gmail, Google Calendar i Google Drive miesięcznie. Wcześniej było to 5000.",
-          "Widok komputera dołączonego serwera otwiera się szybciej. Najbardziej pomaga to przy wolnym połączeniu."
+          "Widok komputera dołączonego serwera otwiera się szybciej. Najbardziej pomaga to przy wolnym połączeniu.",
+          "Tabele zniknęły z lewego paska i z menu Więcej. Zawartość tabel się nie zmieniła. Wybierz Tabele w ustawieniach agenta, a potem tabelę, aby zobaczyć jej rekordy."
         ]
       },
       {
@@ -272,7 +273,7 @@
         "type": "added",
         "items": [
           "Używaj wątków w kanale. Wybierz „Nowy wątek” w menu kanału. Agenci mogą pracować w kilku wątkach naraz, a każdy wątek zachowuje swoje wiadomości.",
-          "Zobacz, co agenci zapisują w swoich tabelach. Otwórz Tabele z menu Więcej na lewym pasku, aby wyszukiwać, sortować i filtrować rekordy albo wyeksportować je do pliku CSV.",
+          "Zobacz, co agenci zapisują w swoich tabelach. W ustawieniach agenta wybierz Tabele, a potem tabelę, aby wyszukiwać, sortować i filtrować rekordy albo wyeksportować je do pliku CSV.",
           "Wybierz model dla każdej rutyny agenta. Otwórz rutynę i użyj pola „Model”.",
           "Rozpocznij rozmowę głosową w wątku. Przycisk głosowy znajduje się w polu wiadomości wątku po jego pierwszej wiadomości.",
           "Uruchom krok agenta z przepływu pracy w osobnym wątku. Wybierz krok i kliknij „Uruchamiaj w osobnym wątku”. Potem możesz pisać do agenta w jego czacie głównym, gdy krok działa.",

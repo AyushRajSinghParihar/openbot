@@ -130,7 +130,8 @@
         "type": "changed",
         "items": [
           "Chaque serveur reçoit désormais 50 000 appels gratuits par mois à Gmail, Google Calendar et Google Drive. Avant, il en recevait 5 000.",
-          "La vue de l’ordinateur d’un serveur rejoint s’ouvre plus vite. Cela aide surtout avec une connexion lente."
+          "La vue de l’ordinateur d’un serveur rejoint s’ouvre plus vite. Cela aide surtout avec une connexion lente.",
+          "Tables a disparu de la barre de gauche et de Plus. Vos tables n’ont pas changé. Sélectionnez Tables dans les réglages de l’agent, puis une table pour voir ses enregistrements."
         ]
       },
       {
@@ -286,7 +287,7 @@
         "type": "added",
         "items": [
           "Utilisez des fils dans un canal. Sélectionnez « Nouveau fil » dans le menu du canal. Les agents peuvent travailler dans plusieurs fils en même temps, et chaque fil conserve ses propres messages.",
-          "Consultez ce que vos agents conservent dans leurs tables. Ouvrez Tables depuis Plus dans la barre de gauche pour rechercher, trier et filtrer les enregistrements, ou pour les exporter sous forme de fichier CSV.",
+          "Consultez ce que vos agents conservent dans leurs tables. Dans les réglages de l’agent, sélectionnez Tables, puis une table pour rechercher, trier et filtrer les enregistrements, ou pour les exporter sous forme de fichier CSV.",
           "Choisissez un modèle pour chaque routine d’un agent. Ouvrez la routine et utilisez « Modèle ».",
           "Lancez une conversation vocale dans un fil. Le bouton vocal se trouve dans la zone de message d’un fil, après son premier message.",
           "Exécutez une étape d’agent de workflow dans son propre fil. Sélectionnez l’étape et cliquez sur « Exécuter dans un fil séparé ». Vous pouvez ensuite écrire à l’agent dans sa discussion principale pendant que l’étape s’exécute.",

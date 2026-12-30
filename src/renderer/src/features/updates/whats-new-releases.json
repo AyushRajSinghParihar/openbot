@@ -120,7 +120,8 @@
         "type": "changed",
         "items": [
           "Each server now gets 50,000 free Gmail, Google Calendar and Google Drive calls each month. Before, it got 5,000.",
-          "The Computer view of a joined server opens faster. This helps most on a slow connection."
+          "The Computer view of a joined server opens faster. This helps most on a slow connection.",
+          "Tables is gone from the left rail and from More. Your tables did not change. Select Tables in the agent settings, then select a table to see its records."
         ]
       },
       {
@@ -270,7 +271,7 @@
         "type": "added",
         "items": [
           "Use threads in a channel. Select \"New thread\" in the channel menu. The agents can work in several threads at the same time, and each thread keeps its own messages.",
-          "See what your agents keep in their tables. Open Tables from More in the left rail to search, sort and filter the records, or to export them as a CSV file.",
+          "See what your agents keep in their tables. In the agent settings, select Tables, then select a table to search, sort and filter the records, or to export them as a CSV file.",
           "Choose a model for each routine of an agent. Open the routine and use Model.",
           "Start a voice conversation in a thread. The voice button is in the message box of a thread after its first message.",
           "Run a workflow agent step in its own thread. Select the step and click \"Run in a separate thread\". You can then write to the agent in its main chat while the step works.",

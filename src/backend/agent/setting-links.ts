@@ -720,6 +720,19 @@ const GOOGLE_APP_USE_WORDS = [
   ...["call", "calls", "limit", "limits", "quota", "usage", "cost", "price", "stopped"],
 ];
 const OTHER_SUGGESTION_WORDS = ["skill", "skills", "learning", "memory", "proactivity", "proactive"];
+const TABLE_WORDS = ["table", "tables"];
+const TABLE_DATA_WORDS = ["records", "rows", "database", "data"];
+const CHAT_TABLE_WORDS = [
+  "chat",
+  "message",
+  "messages",
+  "reply",
+  "replies",
+  "markdown",
+  "format",
+  "formatting",
+  "style",
+];
 const TYPING_HELP_WORDS = ["autocomplete", "autocompletion", "ghost"];
 
 function asksAboutGoogleAppUse(query: readonly string[]): boolean {
@@ -728,6 +741,14 @@ function asksAboutGoogleAppUse(query: readonly string[]): boolean {
     (query.some((term) => GOOGLE_APP_WORDS.includes(term)) &&
       query.some((term) => GOOGLE_APP_USE_WORDS.includes(term))) ||
     (query.includes("server") && query.some((term) => CREDIT_WORDS.includes(term)))
+  );
+}
+
+function asksAboutTables(query: readonly string[]): boolean {
+  if (query.some((term) => CHAT_TABLE_WORDS.includes(term))) return false;
+  return (
+    query.some((term) => TABLE_WORDS.includes(term)) ||
+    (query.includes("shared") && query.some((term) => TABLE_DATA_WORDS.includes(term)))
   );
 }
 
@@ -811,6 +832,16 @@ const SERVER_PLACES: readonly ServerPlaceEntry[] = [
     about: "Shows token counts and estimated costs for the selected server, with a breakdown by agent.",
     words: USAGE_WORDS.join(" "),
     matchesQuery: (query) => isUsagePageQuery(query) || (query.includes("usage") && !asksAboutDataPrivacy(query)),
+    shownBesideOthers: true,
+  },
+  {
+    title: "Tables",
+    place:
+      "On a computer (also in a browser at openbot.run/app): open the main chat of any agent, click the agent's name at the top to open the agent settings, then Knows > Tables, and select a table. On the phone app: the agent's settings > Tables shows only the names and the number of records. Tables is not in the narrow bar on the left or in More, and no setting puts it there.",
+    about:
+      "The shared tables where agents keep records between tasks. Every agent of the server uses the same tables, so any agent's settings show them all. On a computer, the user can search, sort and filter the records of a table and export them as a CSV file. On a server of another computer, only its owner and admins see Tables; a member asks them.",
+    words: "tables table shared records rows",
+    matchesQuery: asksAboutTables,
     shownBesideOthers: true,
   },
   {

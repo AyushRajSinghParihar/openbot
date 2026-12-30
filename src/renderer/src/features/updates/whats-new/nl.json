@@ -122,7 +122,8 @@
         "type": "changed",
         "items": [
           "Elke server krijgt nu 50.000 gratis Gmail-, Google Calendar- en Google Drive-aanroepen per maand. Eerder waren dat er 5.000.",
-          "De Computerweergave van een aangesloten server opent sneller. Dat helpt vooral bij een trage verbinding."
+          "De Computerweergave van een aangesloten server opent sneller. Dat helpt vooral bij een trage verbinding.",
+          "Tabellen is uit de linkerbalk en uit Meer verdwenen. Je tabellen zijn niet veranderd. Kies Tabellen in de instellingen van de agent en daarna een tabel om de records te bekijken."
         ]
       },
       {
@@ -274,7 +275,7 @@
         "type": "added",
         "items": [
           "Gebruik threads in een kanaal. Selecteer “Nieuwe thread” in het kanaalmenu. De agents kunnen tegelijk in meerdere threads werken, en elke thread houdt zijn eigen berichten bij.",
-          "Bekijk wat je agents in hun tabellen bewaren. Open Tabellen via Meer in de linkerbalk om de records te zoeken, te sorteren en te filteren, of om ze als CSV-bestand te exporteren.",
+          "Bekijk wat je agents in hun tabellen bewaren. Kies in de instellingen van de agent Tabellen en daarna een tabel om de records te zoeken, te sorteren en te filteren, of om ze als CSV-bestand te exporteren.",
           "Kies een model voor elke routine van een agent. Open de routine en gebruik “Model”.",
           "Start een spraakgesprek in een thread. De spraakknop staat in het berichtveld van een thread na het eerste bericht.",
           "Voer een workflowstap van een agent uit in een eigen thread. Selecteer de stap en klik op “Uitvoeren in een aparte thread”. Daarna kun je de agent in zijn hoofdchat een bericht sturen terwijl de stap werkt.",

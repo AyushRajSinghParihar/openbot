@@ -124,7 +124,8 @@
         "type": "changed",
         "items": [
           "Jeder Server bekommt jetzt jeden Monat 50.000 kostenlose Aufrufe für Gmail, Google Calendar und Google Drive. Vorher waren es 5.000.",
-          "Die Computer-Ansicht eines verbundenen Servers öffnet sich schneller. Das hilft vor allem bei einer langsamen Verbindung."
+          "Die Computer-Ansicht eines verbundenen Servers öffnet sich schneller. Das hilft vor allem bei einer langsamen Verbindung.",
+          "Tabellen ist aus der linken Leiste und aus Mehr verschwunden. Deine Tabellen sind unverändert. Wähle in den Einstellungen des Agenten Tabellen und dann eine Tabelle, um ihre Datensätze zu sehen."
         ]
       },
       {
@@ -280,7 +281,7 @@
         "type": "added",
         "items": [
           "Nutze Threads in einem Kanal. Wähle „Neuer Thread“ im Kanalmenü. Die Agenten können gleichzeitig in mehreren Threads arbeiten, und jeder Thread behält seine eigenen Nachrichten.",
-          "Sieh dir an, was deine Agenten in ihren Tabellen speichern. Öffne Tabellen unter Mehr in der linken Leiste, um die Datensätze zu durchsuchen, zu sortieren und zu filtern oder als CSV-Datei zu exportieren.",
+          "Sieh dir an, was deine Agenten in ihren Tabellen speichern. Wähle in den Einstellungen des Agenten Tabellen und dann eine Tabelle, um die Datensätze zu durchsuchen, zu sortieren und zu filtern oder als CSV-Datei zu exportieren.",
           "Wähle für jede Routine eines Agenten ein Modell. Öffne die Routine und nutze „Modell“.",
           "Starte ein Sprachgespräch in einem Thread. Die Sprachtaste steht nach der ersten Nachricht im Nachrichtenfeld des Threads.",
           "Führe einen Workflow-Schritt eines Agenten in einem eigenen Thread aus. Wähle den Schritt und klicke auf „In einem eigenen Thread ausführen“. Du kannst dann dem Agenten im Hauptchat schreiben, während der Schritt läuft.",

@@ -906,6 +906,45 @@ try {
       googlePlaces.get(driverQuery)?.settings[0] === "computer-use.permissions",
     JSON.stringify(Object.fromEntries(googlePlaces)),
   );
+  const tablesPlace = "Tables";
+  const tablesQueries = [
+    tablesPlace,
+    "shared tables",
+    "Tables button left toolbar",
+    "view table records",
+    "shared database",
+  ];
+  const otherTableQueries = ["markdown table style", "table width in chat", "airtable", "record voice"];
+  const serverQuery = "server vault";
+  const tablesPlaceQueries = [...tablesQueries, ...otherTableQueries, serverQuery];
+  const tablesPlaceStart = toolLogs().length;
+  await runCauseEffect(
+    agents.sendMessage(
+      {
+        agentId: agent.id,
+        text: `${CALL_MARK} ${tablesPlaceQueries.map((setting) => `<<ARGS${JSON.stringify({ __tool: "show_setting", setting })}ARGS>>`).join(" ")}`,
+      },
+      PERSON,
+    ),
+  );
+  const tablesPlaces = new Map<string, { title: string; place: string }[]>();
+  for (const [index, setting] of tablesPlaceQueries.entries()) {
+    const match = await logged(setting, tablesPlaceStart + index);
+    assert.ok(match.success, setting);
+    const result: { serverPlaces?: { title: string; place: string }[] } = JSON.parse(match.text);
+    tablesPlaces.set(setting, result.serverPlaces ?? []);
+  }
+  const findsTables = (setting: string) =>
+    tablesPlaces.get(setting)?.some(({ title, place }) => title === tablesPlace && place.includes("Knows > Tables"));
+  pass(
+    "A question about Tables finds its place in the agent settings, and other questions keep their result",
+    tablesQueries.every(findsTables) &&
+      ![...otherTableQueries, serverQuery].some(findsTables) &&
+      tablesPlaces.get(serverQuery)?.[0]?.title === "Vault",
+    JSON.stringify(
+      Object.fromEntries([...tablesPlaces].map(([setting, found]) => [setting, found.map((p) => p.title)])),
+    ),
+  );
   const handoffPlace = "Handoffs per request";
   const handoffQueries = [handoffPlace, "handoff", "hand-off", "channel settings", "automatic assignment limit"];
   const voiceQueries = ["hands free", "channel voice settings"];
