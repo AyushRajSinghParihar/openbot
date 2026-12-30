@@ -25,10 +25,24 @@ function requestedScene(): AudienceSlug | undefined {
   return AUDIENCE_SLUGS.find((slug) => slug === requested);
 }
 
+function keepScrollInsidePreview(): () => void {
+  const scrollIntoView = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function scrollInsidePreview(alignment) {
+    const placement: ScrollIntoViewOptions =
+      typeof alignment === "object" ? alignment : { block: alignment === false ? "end" : "start" };
+    scrollIntoView.call(this, Object.assign({ container: "nearest" }, placement));
+  };
+  return () => {
+    Element.prototype.scrollIntoView = scrollIntoView;
+  };
+}
+
 export function AppPreviewPage() {
   const [mounted, setMounted] = createSignal(false);
   onSettled(() => {
+    const release = keepScrollInsidePreview();
     setMounted(true);
+    return release;
   });
 
   return (

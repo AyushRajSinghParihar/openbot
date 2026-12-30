@@ -1,28 +1,37 @@
 import { PlatformLogo, ProviderLogo, type ProviderLogoVariant } from "@openbot/brand";
-import { Star } from "@openbot/ui/icons";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { landingAnalytics } from "../../lib/analytics";
 import { AUDIENCE_TEXT, type AudienceExample, type AudiencePageContent } from "../../lib/audience-pages";
-import { audiencePath } from "../../lib/audience-paths";
+import { type AudienceSlug, audiencePath } from "../../lib/audience-paths";
 import { DOWNLOAD_PLATFORM_ORDER } from "../../lib/download-platforms";
 import { GITHUB_STAR_COUNT } from "../../lib/github-stars";
-import { LANDING_TEAM } from "../../lib/landing-content";
+import { LANDING_MULTIPLAYER_INVITED, LANDING_MULTIPLAYER_PEOPLE, LANDING_TEAM } from "../../lib/landing-content";
+import { EXTERNAL_LINK_REL, OPENBOT_LINKS } from "../../lib/landing-links";
 import { isMobileDevice } from "../../lib/mobile-apps";
 import { createLandingReveal } from "../landing/createLandingReveal";
 import { LandingAppPreview } from "../landing/LandingAppPreview";
+import { LandingFace } from "../landing/LandingFace";
 import { LandingIcon } from "../landing/LandingIcon";
+import { SiteHeader } from "../landing/SiteHeader";
 import { AudienceAvatar } from "./AudienceAvatar";
 import { AudienceControl } from "./AudienceControl";
 import { type AudienceDownload, AudienceDownloadButton } from "./AudienceDownload";
 import { AudienceFooter } from "./AudienceFooter";
-import { AudienceHeader } from "./AudienceHeader";
 import { AudienceNextSteps } from "./AudienceNextSteps";
 import { AudiencePhoneForm } from "./AudiencePhoneForm";
 import { AUDIENCE_PHONE_ID, AudiencePhoneLink } from "./AudiencePhoneLink";
+import { AudiencePile } from "./AudiencePile";
 import { ExampleVisual } from "./ExampleVisual";
 import "./AudiencePage.css";
 
 const MODEL_LOGOS: readonly ProviderLogoVariant[] = ["claude", "codex", "antigravity", "grok"];
+const TRUST_MODELS: readonly { provider: ProviderLogoVariant; name: string; after: string }[] = [
+  { provider: "claude", name: "Claude", after: ", " },
+  { provider: "codex", name: "ChatGPT", after: ", " },
+  { provider: "antigravity", name: "Gemini", after: ", " },
+  { provider: "grok", name: "Grok", after: " " },
+];
+const TRUST_PEOPLE = [...LANDING_MULTIPLAYER_PEOPLE, LANDING_MULTIPLAYER_INVITED];
 const AUDIENCE_AFTER_DEMO_ID = "after-demo";
 
 type Device = "phone" | "computer";
@@ -37,6 +46,7 @@ export function AudiencePage(props: { page: AudiencePageContent }) {
   const [download, setDownload] = createSignal<AudienceDownload>();
   const [last, setLast] = createSignal<AudienceDownload>();
   const guide = () => download() !== undefined;
+  const headerPage = () => (guide() ? "content" : "landing");
 
   onSettled(() => landingAnalytics.start(document, window.location.hostname, audiencePath(props.page.slug)));
   onSettled(() => {
@@ -51,7 +61,7 @@ export function AudiencePage(props: { page: AudiencePageContent }) {
 
   return (
     <div class="landing-page audience-page" lang="en" data-audience={props.page.slug} data-device={device()}>
-      <AudienceHeader guide={guide()} />
+      <SiteHeader page={headerPage()} />
       <main>
         <Show when={download()} fallback={<AudienceContent page={props.page} last={last()} onDownload={show} />}>
           {(started) => (
@@ -73,7 +83,7 @@ function AudienceContent(props: { page: AudiencePageContent } & DownloadProps) {
       <AudienceSteps />
       <AudienceControl approval={props.page.approval} />
       <AudienceFaq />
-      <AudienceClosing last={props.last} onDownload={props.onDownload} />
+      <AudienceClosing slug={props.page.slug} last={props.last} onDownload={props.onDownload} />
     </>
   );
 }
@@ -96,12 +106,14 @@ function AudienceHero(props: { page: AudiencePageContent } & DownloadProps) {
     <section class="audience-hero" aria-labelledby="audience-title">
       <h1 id="audience-title">{props.page.heading}</h1>
       <p class="audience-intro">{props.page.intro}</p>
-      <div ref={action} id="download" class="audience-hero-action audience-for-computer">
-        <AudienceDownloadButton last={props.last} onDownload={props.onDownload} />
-      </div>
-      <div id={AUDIENCE_PHONE_ID} class="audience-hero-action audience-for-phone">
-        <AudienceTeam />
-        <AudiencePhoneForm slug={props.page.slug} />
+      <div id="download" class="audience-hero-actions">
+        <div ref={action} class="audience-hero-action audience-for-computer">
+          <AudienceDownloadButton last={props.last} onDownload={props.onDownload} />
+        </div>
+        <div id={AUDIENCE_PHONE_ID} class="audience-hero-action audience-for-phone">
+          <AudienceTeam />
+          <AudiencePhoneForm slug={props.page.slug} />
+        </div>
       </div>
       <p class="audience-price">{AUDIENCE_TEXT.priceNote}</p>
       <div class="audience-demo audience-for-computer">
@@ -120,23 +132,32 @@ function AudienceHero(props: { page: AudiencePageContent } & DownloadProps) {
 }
 
 function AudienceTrust() {
+  const text = AUDIENCE_TEXT.trust;
   return (
-    <ul id={AUDIENCE_AFTER_DEMO_ID} class="audience-trust" tabindex="-1">
-      <li>
-        <span class="audience-logos">
-          <For each={MODEL_LOGOS}>{(provider) => <ProviderLogo provider={provider} />}</For>
-        </span>
-        {AUDIENCE_TEXT.trust.models}
-      </li>
-      <li>
-        <Star class="audience-trust-icon audience-star" aria-hidden="true" />
-        {AUDIENCE_TEXT.trust.stars(GITHUB_STAR_COUNT)}
-      </li>
-      <li>
-        <LandingIcon name="users" class="audience-trust-icon" />
-        {AUDIENCE_TEXT.trust.people}
-      </li>
-    </ul>
+    <p id={AUDIENCE_AFTER_DEMO_ID} class="audience-trust" tabindex="-1">
+      {text.people.before}{" "}
+      <span class="audience-trust-people" aria-hidden="true">
+        <For each={TRUST_PEOPLE}>{(person) => <LandingFace person={person} class="audience-trust-person" />}</For>
+      </span>{" "}
+      <strong>{text.people.count}</strong>
+      {text.people.after} {text.stars.before}{" "}
+      <a href={OPENBOT_LINKS.repository} target="_blank" rel={EXTERNAL_LINK_REL}>
+        {text.stars.count(GITHUB_STAR_COUNT)}
+      </a>
+      {text.stars.after} {text.models.before}{" "}
+      <For each={TRUST_MODELS}>
+        {(model) => (
+          <>
+            <strong class="audience-trust-model">
+              <ProviderLogo provider={model.provider} />
+              {model.name}
+            </strong>
+            {model.after}
+          </>
+        )}
+      </For>
+      {text.models.after}
+    </p>
   );
 }
 
@@ -220,10 +241,12 @@ function AudienceFaq() {
   );
 }
 
-function AudienceClosing(props: DownloadProps) {
+function AudienceClosing(props: { slug: AudienceSlug } & DownloadProps) {
   return (
-    <section class="audience-section audience-closing" aria-labelledby="audience-closing-title">
-      <h2 id="audience-closing-title">{AUDIENCE_TEXT.closing.heading}</h2>
+    <section class="audience-closing" aria-labelledby="audience-closing-title">
+      <h2 id="audience-closing-title" class="audience-closing-title">
+        {AUDIENCE_TEXT.closing.heading}
+      </h2>
       <div class="audience-closing-action">
         <div class="audience-for-computer">
           <AudienceDownloadButton
@@ -237,7 +260,7 @@ function AudienceClosing(props: DownloadProps) {
           class="landing-button landing-button-primary landing-button-lg"
         />
       </div>
-      <AudienceTeam />
+      <AudiencePile slug={props.slug} />
     </section>
   );
 }

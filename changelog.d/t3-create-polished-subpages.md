@@ -8,3 +8,4 @@
 ### Fixed
 
 - When an agent asks if it can send an email, the text of the email is no longer cut off at the left edge.
+- The demo on the website no longer moves the page back to itself while you scroll.

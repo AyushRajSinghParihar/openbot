@@ -134,9 +134,9 @@ export interface AudiencePageContent {
 export const AUDIENCE_TEXT = {
   priceNote: "Free for personal use. Work use needs a license, from $12 a month. You use your own AI plan.",
   trust: {
-    models: "Works with Claude, ChatGPT, Gemini, Grok and any other model",
-    stars: (count: string) => `${count} stars on GitHub`,
-    people: "Trusted by 200,000 people",
+    people: { before: "Trusted by", count: "200,000 people", after: "." },
+    stars: { before: "Starred by", count: (count: string) => `${count} on GitHub`, after: "." },
+    models: { before: "Works with", after: "and any other model." },
   },
   examplesHeading: "What your agents can do",
   steps: {
@@ -180,7 +180,7 @@ export const AUDIENCE_TEXT = {
       },
     ],
   },
-  closing: { heading: "OpenBot. Your team of AI agents, in one app.", action: "Download OpenBot" },
+  closing: { heading: "Put your agents to work.", action: "Download OpenBot" },
   download: {
     macos: "Download for Mac",
     windows: "Download for Windows",
@@ -240,7 +240,6 @@ export const AUDIENCE_TEXT = {
     sentTo: "Sent to",
     again: "Use a different email",
   },
-  header: { download: "Download", phone: "Get the link" },
   footer: { label: "Legal and contact" },
   demo: { title: "The OpenBot app", loading: "Loading the app", skip: "Skip the demo" },
 } as const;

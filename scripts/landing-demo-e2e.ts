@@ -293,6 +293,23 @@ async function checkAudienceScene(browser: Browser, origin: string, scene: Audie
   return screenshots;
 }
 
+async function checkPageKeepsItsPlace(browser: Browser, origin: string): Promise<void> {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+  const page = await context.newPage();
+  await page.goto(`${origin}/for/agencies`);
+  await page.locator(`${AUDIENCE_IFRAME}[src]`).waitFor({ timeout: SCENE_TIMEOUT_MS });
+  const end = await page.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    return window.scrollY;
+  });
+  const app = page.frameLocator(AUDIENCE_IFRAME);
+  await app.getByRole("tab", { selected: true }).first().waitFor({ timeout: SCENE_TIMEOUT_MS });
+  await page.waitForTimeout(1_500);
+  const position = await page.evaluate(() => window.scrollY);
+  assert.ok(position >= end, `The demo moved the page from ${end} to ${position}.`);
+  await context.close();
+}
+
 const port = givenOrigin ? 0 : await freePort();
 const origin = givenOrigin ?? `http://127.0.0.1:${port}`;
 const site = givenOrigin
@@ -499,6 +516,7 @@ try {
     assert.deepEqual(still.errors, []);
     await still.page.context().close();
 
+    await checkPageKeepsItsPlace(browser, origin);
     const audienceScreenshots: Record<string, string[]> = {};
     for (const scene of AUDIENCE_CASES) {
       audienceScreenshots[scene.slug] = await checkAudienceScene(browser, origin, scene);
