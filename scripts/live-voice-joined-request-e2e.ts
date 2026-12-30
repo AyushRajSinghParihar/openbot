@@ -5,7 +5,7 @@ import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { AGENT_PROVIDERS } from "@openbot/contracts/ipc";
+import { AGENT_PROVIDERS, GEMINI_LIVE_ANSWERED_MARK, GEMINI_LIVE_LONG_ANSWER_MARK } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import type { AgentBrowserHost } from "../src/backend/agent/turn-lifecycle";
 import { getRecord, getString, isRecord } from "../src/backend/protocol";
@@ -19,6 +19,7 @@ const TRAIN = "When does my train leave?";
 const TRELLO = "Your Trello board has 3 overdue cards.";
 const LISBON = "Lisbon tomorrow: sunny, 22 degrees.";
 const TRAIN_TIME = "Your train leaves at nine.";
+const CHAT_REMINDER = "End with one sentence that says that the full answer is in the chat.";
 const LONG_TRELLO = `Your Trello board has 3 overdue cards. ${"One card waits for a review. ".repeat(24)}`.trim();
 
 interface Reply {
@@ -31,6 +32,7 @@ interface Reply {
 interface Scenario {
   readonly voice: "gpt" | "gemini";
   readonly provider?: "pi";
+  readonly thread?: true;
   readonly task?: string;
   readonly asks: readonly string[];
   readonly weather?: readonly Reply[];
@@ -49,6 +51,7 @@ interface ControlChange {
 const note = (text: string): Reply => ({ text, phase: "commentary" });
 const final = (text: string): Reply => ({ text, phase: "final_answer" });
 const cut = (text: string): Reply => ({ text, phase: "final_answer", cut: true });
+const cutNote = (text: string): Reply => ({ text, phase: "commentary", cut: true });
 const retried = (text: string): Reply => ({ text, phase: "final_answer", retried: true });
 
 const SCENARIOS: Readonly<Record<string, Scenario>> = {
@@ -99,21 +102,21 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     asks: [WEATHER, TRAIN],
     weather: [note(LISBON)],
     train: [note(TRAIN_TIME)],
-    spoken: [`${LISBON} ${TRAIN_TIME} ${TRELLO}`, "[already said]"],
+    spoken: [LISBON, `${TRAIN_TIME} ${TRELLO}`],
   },
   "gemini-long-answer": {
     voice: "gemini",
     asks: [WEATHER],
     weather: [note(LISBON)],
     last: LONG_TRELLO,
-    spoken: [`[long answer]\n${LISBON}\n\n${LONG_TRELLO}`],
+    spoken: [`${GEMINI_LIVE_LONG_ANSWER_MARK}\n${CHAT_REMINDER}\n${LISBON}\n\n${LONG_TRELLO}`],
   },
   "gemini-own-turn-then-joined": {
     voice: "gemini",
     task: "",
     asks: [TASK, WEATHER],
     weather: [note(LISBON)],
-    spoken: [TRELLO, LISBON],
+    spoken: [GEMINI_LIVE_ANSWERED_MARK, `${LISBON} ${TRELLO}`],
   },
   "gemini-own-answer-before-joined": {
     voice: "gemini",
@@ -121,7 +124,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     asks: [TASK, WEATHER],
     beforeJoin: final(TRELLO),
     last: LISBON,
-    spoken: [`${TRELLO} ${LISBON}`, "[already said]"],
+    spoken: [TRELLO, LISBON],
   },
   "gpt-own-answer-before-joined": {
     voice: "gpt",
@@ -137,7 +140,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     asks: [TASK, WEATHER],
     beforeJoin: cut("Your Trello board has"),
     last: `${LISBON} ${TRELLO}`,
-    spoken: [`${LISBON} ${TRELLO}`, "[already said]"],
+    spoken: [GEMINI_LIVE_ANSWERED_MARK, `${LISBON} ${TRELLO}`],
   },
   "gpt-own-answer-cut": {
     voice: "gpt",
@@ -152,7 +155,42 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     asks: [WEATHER, TRAIN],
     weather: [cut("Lisbon tomorrow: sun")],
     train: [note(`${LISBON} ${TRAIN_TIME}`)],
-    spoken: [`${LISBON} ${TRAIN_TIME} ${TRELLO}`, "[already said]"],
+    spoken: [GEMINI_LIVE_ANSWERED_MARK, `${LISBON} ${TRAIN_TIME} ${TRELLO}`],
+  },
+  "gemini-joined-update-cut": {
+    voice: "gemini",
+    asks: [WEATHER, TRAIN],
+    weather: [cutNote("Lisbon tomorrow: sun")],
+    train: [note(`${LISBON} ${TRAIN_TIME}`)],
+    spoken: [GEMINI_LIVE_ANSWERED_MARK, `${LISBON} ${TRAIN_TIME} ${TRELLO}`],
+  },
+  "gpt-joined-update-cut": {
+    voice: "gpt",
+    asks: [WEATHER, TRAIN],
+    weather: [cutNote("Lisbon tomorrow: sun")],
+    train: [note(`${LISBON} ${TRAIN_TIME}`)],
+    spoken: [`${LISBON} ${TRAIN_TIME}`, TRELLO],
+  },
+  "gemini-retried-reply-then-joined": {
+    voice: "gemini",
+    asks: [WEATHER, TRAIN],
+    weather: [retried("Lisbon tomorrow: rain.")],
+    train: [final(`${LISBON} ${TRAIN_TIME}`)],
+    spoken: [GEMINI_LIVE_ANSWERED_MARK, `${LISBON} ${TRAIN_TIME} ${TRELLO}`],
+  },
+  "gpt-retried-reply-then-joined": {
+    voice: "gpt",
+    asks: [WEATHER, TRAIN],
+    weather: [retried("Lisbon tomorrow: rain.")],
+    train: [final(`${LISBON} ${TRAIN_TIME}`)],
+    spoken: [`${LISBON} ${TRAIN_TIME}`, TRELLO],
+  },
+  "gpt-reply-while-voice-speaks": {
+    voice: "gpt",
+    asks: [WEATHER, TRAIN],
+    weather: [note(LISBON)],
+    train: [note(TRAIN_TIME), note("I continue with Trello.")],
+    spoken: [LISBON, TRAIN_TIME, TRELLO],
   },
   "gpt-pi-own-turn-broken": { voice: "gpt", provider: "pi", task: "", asks: [WEATHER], spoken: [LISBON] },
   "gpt-pi-joined-broken": {
@@ -168,6 +206,20 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     asks: [WEATHER],
     weather: [final(LISBON)],
     spoken: [`${LISBON} ${TRELLO}`],
+  },
+  "gemini-thread-reply": {
+    voice: "gemini",
+    thread: true,
+    asks: [WEATHER],
+    weather: [note(LISBON)],
+    spoken: [`${LISBON} ${TRELLO}`],
+  },
+  "gpt-thread-reply": {
+    voice: "gpt",
+    thread: true,
+    asks: [WEATHER],
+    weather: [final(LISBON)],
+    spoken: [LISBON, TRELLO],
   },
   "gemini-own-turn": {
     voice: "gemini",
@@ -352,7 +404,9 @@ async function runScenario(name: string, scenario: Scenario) {
         ...(scenario.provider === "pi" ? { provider: "pi", model: "openrouter/fake/broken" } : {}),
       }),
     );
-    const read = () => runCauseEffect(agents.readConversation(agent.id));
+    let taskId: string | undefined;
+    const read = async () =>
+      taskId ? agents.readTask(agent.id, taskId) : await runCauseEffect(agents.readConversation(agent.id));
     const shows = async ({ text, cut }: Reply) =>
       (await read()).messages.some(
         (message) => message.text === text || (cut && message.text.length > 5 && text.startsWith(message.text)),
@@ -361,11 +415,13 @@ async function runScenario(name: string, scenario: Scenario) {
     await waitFor("the welcome turn", async () => !(await read()).activeTurnId && (await has("OK.")));
     const task = scenario.task ?? TASK;
     if (task) {
-      await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: task }));
+      if (scenario.thread) taskId = (await runCauseEffect(agents.startTask({ agentId: agent.id, text: task }))).id;
+      else await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: task }));
       await waitFor("the task", () => has("I open your Trello board."));
     }
-    const gemini = scenario.voice === "gemini" ? await runCauseEffect(agents.startGeminiLive(agent.id)) : null;
-    if (!gemini) await runCauseEffect(agents.startLiveVoice({ agentId: agent.id, sdp: "offer" }, null));
+    const gemini =
+      scenario.voice === "gemini" ? await runCauseEffect(agents.startGeminiLive({ agentId: agent.id, taskId })) : null;
+    if (!gemini) await runCauseEffect(agents.startLiveVoice({ agentId: agent.id, sdp: "offer", taskId }, null));
     for (const [index, ask] of scenario.asks.entries()) {
       if (gemini)
         await runCauseEffect(

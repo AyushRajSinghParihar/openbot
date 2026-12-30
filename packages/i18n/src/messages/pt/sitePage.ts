@@ -49,6 +49,8 @@ export const messages = {
     "No OpenBot, abra {marketplace}, depois {apps}, depois {name}, e selecione {connect}.",
   "sitePage.connect.notOpened":
     "Inicie o OpenBot e tente novamente. Se o OpenBot não estiver neste computador, baixe-o e conecte o {name} pelo app.",
+  "sitePage.connect.notOpenedCopy":
+    "Se o OpenBot estiver aberto, selecione Copiar link e cole o link na janela do {name} no OpenBot. Se o OpenBot não estiver neste computador, baixe-o e conecte o {name} pelo app.",
   "sitePage.mcpReturn.sending": "Enviando o login para o OpenBot…",
   "sitePage.mcpReturn.sent": "Sua aba do OpenBot conclui o login. Você pode fechar esta aba.",
   "sitePage.mcpReturn.pasteTitle": "Conclua o login no OpenBot",
@@ -152,7 +154,7 @@ export const messages = {
     "Procure o ícone de presente. Os créditos de boas-vindas precisam cobrir o custo total da solicitação. Você não pode combiná-los com créditos comprados nem transferi-los para um servidor.",
   "sitePage.credits.license": "Pacotes e licenças",
   "sitePage.credits.licenseBody":
-    "Abra Créditos no app para comprar um pacote para você ou para um servidor. A cada mês, a licença Starter inclui {starter} créditos. A Team inclui {team} para {people} pessoas, mais {extra} por pessoa adicional. Os créditos da licença que você não usar expiram a cada mês.",
+    "Abra Créditos no app para comprar um pacote para você ou para um servidor. A cada mês, cada pessoa com licença recebe {amount} créditos. Os créditos da licença que você não usar expiram a cada mês.",
   "sitePage.credits.googleAppsBody":
     "Com o login do Google pelo OpenBot, o Gmail, o Google Agenda e o Google Drive compartilham {free} chamadas gratuitas por servidor a cada mês. Depois disso, 1 crédito cobre {perCredit} chamadas. No Gmail, cada pesquisa de conversas ou solicitação da lista de rascunhos conta como {search} chamadas.",
   "sitePage.credits.unavailable": "Os preços dos modelos estão temporariamente indisponíveis.",

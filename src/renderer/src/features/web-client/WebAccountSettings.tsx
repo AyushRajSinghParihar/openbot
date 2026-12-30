@@ -1,4 +1,14 @@
 import { type AppAppearance, isAppAppearance } from "@openbot/contracts/app-appearance";
+import "../settings/settings-mobile-connect.css";
+import "@openbot/ui/features/settings/profile.css";
+import "@openbot/ui/features/marketplace/marketplace.css";
+import "@openbot/ui/features/settings/sound-choice-select.css";
+import "@openbot/ui/features/settings/agent-voices.css";
+import "@openbot/ui/features/settings/talk-key-recorder.css";
+import "@openbot/ui/features/settings/keyboard-shortcuts.css";
+import "@openbot/ui/features/settings/notification-matrix.css";
+import "@openbot/ui/features/settings/notification-rules.css";
+import "@openbot/ui/features/referral/referral.css";
 import type { AppLanguage } from "@openbot/contracts/app-language";
 import type { AvatarColor, CentralAuthUser, ServerSummary } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
@@ -51,11 +61,13 @@ import { setCompactMessageActions, useCompactMessageActions } from "../../compac
 import { playSoundChoice, readTaskSound, setTaskSound } from "../../completion-sound";
 import { webReportsEnabled } from "../../error-reports";
 import { useLayout } from "../../layout";
+import { linkSourceShown, setLinkSourceShown } from "../../link-source-preference";
 import { currentDevicePlatform, setSendShortcutMode, useSendShortcutMode } from "../../send-shortcut-preference";
 import { setTextStyle, useTextStyle } from "../../text-style-preference";
 import { setVoiceTalkKey, useVoiceTalkKey } from "../conversation/voice-talk-key";
 import { ChatBackdropSetting } from "../settings/ChatBackdropSetting";
 import { type LiveVoiceAccountChoice, LiveVoiceAccountRow } from "../settings/LiveVoiceAccountRow";
+import { LiveVoiceModelRow } from "../settings/LiveVoiceModelRow";
 import { MotionSwitches } from "../settings/MotionSwitches";
 import { createProfileActivityStore } from "../settings/profile-activity-store";
 import { renderProfileShareImage } from "../settings/profile-share-image";
@@ -64,7 +76,14 @@ import type { UsagePort } from "../usage/usage-port";
 import type { WebAccountCalls } from "./web-account";
 import { sendWebAnalyticsChoice, setWebAnalyticsEnabled } from "./web-analytics";
 import { setWebChatBackground, useWebChatBackground } from "./web-chat-background";
-import { setWebGeminiLive, setWebLiveVoice, useWebGeminiLive, useWebLiveVoice } from "./web-live-voice";
+import {
+  setWebGeminiLive,
+  setWebLiveModel,
+  setWebLiveVoice,
+  useWebGeminiLive,
+  useWebLiveVoice,
+  webLiveModel,
+} from "./web-live-voice";
 import type { WebNotificationSettings } from "./web-notification-settings";
 
 const TABS = ["profile", "preferences", "proactivity", "keyboard", "referral"] as const;
@@ -107,6 +126,8 @@ export interface WebAccountSettingsProps {
   onOpenChange: (open: boolean) => void;
   page: SettingsPagePlacement | undefined;
   account: CentralAuthUser;
+  licensed: boolean;
+  licenseOrganizations: readonly string[];
   calls: WebAccountCalls;
   liveVoiceAccount?: LiveVoiceAccountChoice | undefined;
   language: AppLanguage;
@@ -183,6 +204,10 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
     () => props.referral,
     () => props.open && activeTab() === "referral",
   );
+  const openBilling = () => {
+    props.onOpenChange(false);
+    props.onOpenBilling();
+  };
   const navItem = () => TAB_ITEMS[activeTab()];
   const visibleTabs = () => TABS.filter((tab) => tab !== "proactivity" || props.followUpSettings !== undefined);
   const openFocusRequest = () => (props.open ? (props.notificationFocusRequest ?? null) : null);
@@ -259,15 +284,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
               })}
             </Tabs.List>
             <div class="settings-modal-nav">
-              <Button
-                variant="ghost"
-                type="button"
-                class="settings-modal-nav-item"
-                onClick={() => {
-                  props.onOpenChange(false);
-                  props.onOpenBilling();
-                }}
-              >
+              <Button variant="ghost" type="button" class="settings-modal-nav-item" onClick={openBilling}>
                 <CreditCard aria-hidden="true" />
                 <span>{t("account.menu.billing")}</span>
               </Button>
@@ -279,10 +296,13 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
           <SettingsProfileTab
             store={profile}
             account={props.account}
+            licensed={props.licensed}
+            licenseOrganizations={props.licenseOrganizations}
             activity={props.server ? profileActivity : undefined}
             canListSessions
             canRevokeSession
             onSignOut={props.onSignOut}
+            onOpenBilling={openBilling}
             accountDeletion={props.calls.accountDeletion}
             extensionSignIn={extensionSignIn}
             extensionSignInReloadKey={props.extensionSignInReloadKey}
@@ -323,7 +343,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
                   <SidebarChatOrderSelect
                     value={layout.sidebarChatOrder()}
                     onChange={layout.setSidebarChatOrder}
-                    {...(modalElement ? { mount: modalElement } : {})}
+                    mount={modalElement}
                   />
                 </ItemActions>
               </Item>
@@ -345,17 +365,19 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
                 label={t("settings.compactMessageActions.title")}
                 description={t("settings.compactMessageActions.description")}
               />
+              <SwitchField
+                checked={linkSourceShown()}
+                onChange={setLinkSourceShown}
+                label={t("settings.linkSource.title")}
+                description={t("settings.linkSource.description")}
+              />
               <Item class="settings-modal-row">
                 <ItemContent>
                   <ItemTitle>{t("settings.language.title")}</ItemTitle>
                   <ItemDescription>{t("settings.language.description")}</ItemDescription>
                 </ItemContent>
                 <ItemActions>
-                  <LanguageSelect
-                    value={props.language}
-                    onChange={props.onChangeLanguage}
-                    {...(modalElement ? { mount: modalElement } : {})}
-                  />
+                  <LanguageSelect value={props.language} onChange={props.onChangeLanguage} mount={modalElement} />
                 </ItemActions>
               </Item>
               <Item class="settings-modal-row">
@@ -369,7 +391,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
                     onChange={(value) => {
                       if (isAppAppearance(value)) props.onChangeAppearance(value);
                     }}
-                    {...(modalElement ? { mount: modalElement } : {})}
+                    mount={modalElement}
                   />
                 </ItemActions>
               </Item>
@@ -388,11 +410,7 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
                   <ItemDescription>{t("settings.bubbleStyle.description")}</ItemDescription>
                 </ItemContent>
                 <ItemActions>
-                  <ChatBubbleStyleSelect
-                    value={bubbleStyle()}
-                    onChange={setChatBubbleStyle}
-                    {...(modalElement ? { mount: modalElement } : {})}
-                  />
+                  <ChatBubbleStyleSelect value={bubbleStyle()} onChange={setChatBubbleStyle} mount={modalElement} />
                 </ItemActions>
               </Item>
               <Item class="settings-modal-row">
@@ -409,18 +427,14 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
                   />
                 </ItemActions>
               </Item>
-              <TextStyleRows
-                value={textStyle()}
-                onChange={setTextStyle}
-                {...(modalElement ? { mount: modalElement } : {})}
-              />
+              <TextStyleRows value={textStyle()} onChange={setTextStyle} mount={modalElement} />
               <Item class="settings-modal-row">
                 <ItemContent>
                   <ItemTitle>{t("settings.chatBackdrop.title")}</ItemTitle>
                   <ItemDescription>{t("settings.chatBackdrop.description")}</ItemDescription>
                 </ItemContent>
                 <ItemActions>
-                  <ChatBackdropSetting {...(modalElement ? { mount: modalElement } : {})} />
+                  <ChatBackdropSetting mount={modalElement} />
                 </ItemActions>
               </Item>
               <MotionSwitches />
@@ -446,6 +460,12 @@ export default function WebAccountSettings(props: WebAccountSettingsProps) {
                 onChange={(checked) => setWebLiveVoice(checked)}
                 label={t("settings.voice.speech.codexLive.title")}
                 description={t("settings.voice.speech.codexLive.serverDescription")}
+              />
+              <LiveVoiceModelRow
+                model={webLiveModel()}
+                disabled={!webLiveVoice()}
+                selectMount={modalElement}
+                onChange={setWebLiveModel}
               />
               <Show when={props.liveVoiceAccount}>
                 {(choice) => (
