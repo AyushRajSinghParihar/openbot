@@ -172,8 +172,9 @@ import { type BubbleTone, bubbleTone } from "../model/bubble-tone";
 import { parseFinishedChatMarkdown, preloadChatMarkdown } from "../model/chat-markdown-parser";
 import { mentionDraft } from "../model/chat-mentions";
 import type { ChatTarget } from "../model/chat-target";
-import { storeCodePreview } from "../model/code-preview-store";
+import { type CodePreviewEntry, storeCodePreview } from "../model/code-preview-store";
 import {
+  type MessageFileActionsOf,
   type MessageFileTarget,
   messageChipFileNames,
   messageFileDirectory,
@@ -193,7 +194,7 @@ import { useBackdropReplyFill, useChatBackdropBase } from "./chat-backdrop-layer
 import { ChatSolidSurfaceProvider } from "./chat-bubble-fill";
 import { DashboardPageLinkContext, useDashboardPageOpener } from "./chat-dashboard-links";
 import { ChatDashboardPageCard } from "./chat-dashboard-page-card";
-import { ChatFileActionsContext, type OpenMessageFile, useMessageFileOpener } from "./chat-file-actions";
+import { ChatFileActionsContext, useMessageFileOpener } from "./chat-file-actions";
 import { ChatFileStack } from "./chat-file-stack";
 import { ChatImageGallery } from "./chat-image-gallery";
 import { ChatImageGeneration, imageGenerationStatus } from "./chat-image-generation";
@@ -565,7 +566,7 @@ interface ChatMessageListProps {
   onOpenBranchSource?: () => void;
   onReact?: (message: ChatBubbleMessage, emoji: string | null) => Promise<void>;
   selectingMessageId?: string | null;
-  onSelectText?: (message: ChatBubbleMessage) => void;
+  onSelectText?: (message: ChatBubbleMessage, shown: string) => void;
   onSelectionChange?: (selected: string) => void;
   onDismissSelection?: () => void;
   upload?: {
@@ -643,7 +644,7 @@ interface MessageRowShared {
     togglePin: (message: ChatBubbleMessage, pinned: boolean) => Promise<void>;
     marksUnread: (message: ChatBubbleMessage) => boolean;
     sendToChannel: (message: ChatBubbleMessage, channelId: string) => void;
-    selectText: (message: ChatBubbleMessage) => void;
+    selectText: (message: ChatBubbleMessage, shown: string) => void;
     selectionChange: (selected: string) => void;
     selectionArea: (view: ViewInstance | null) => void;
   };
@@ -862,6 +863,9 @@ const MessageRow = memo(function MessageRow({
 }) {
   const { t } = useText();
   const [selectionHeight, setSelectionHeight] = useState(0);
+  const pageIds = shared.placedPages.pagesByReply.get(message.id);
+  const fileBody = message.kind !== "message" ? "" : pageIds ? message.body : shownMessageText(message);
+  const cut = message.kind === "message" && fileBody.length < message.body.length;
   const waiting = awaitingFirstWord(message, playing, revealed, shared.replySession.progress);
   const entrance = useArrivalEntrance(message.id, arriving);
   const bubble = message.kind === "message" && !outbox && !message.streaming && !waiting ? message : null;
@@ -873,7 +877,7 @@ const MessageRow = memo(function MessageRow({
           copyText: () => messageCopyText(bubble),
           sourceText: () => messageSourceText(bubble).trim(),
           createdAt: bubble.createdAt,
-          onSelectText: selectable ? () => shared.actions.selectText(bubble) : undefined,
+          onSelectText: selectable ? () => shared.actions.selectText(bubble, fileBody) : undefined,
           readAloudId: bubble.id,
         }
       : bubble
@@ -886,7 +890,7 @@ const MessageRow = memo(function MessageRow({
             onReact: shared.canReact ? (emoji) => shared.actions.react(bubble, emoji) : undefined,
             onReply: shared.canReply ? () => shared.actions.reply(bubble) : undefined,
             onBranch: branchable ? () => shared.actions.branch(bubble) : undefined,
-            onSelectText: selectable ? () => shared.actions.selectText(bubble) : undefined,
+            onSelectText: selectable ? () => shared.actions.selectText(bubble, fileBody) : undefined,
             onDelete:
               shared.canDelete && (shared.deletesAny || bubble.mine) ? () => shared.actions.delete(bubble) : undefined,
             onMarkUnread:
@@ -967,9 +971,6 @@ const MessageRow = memo(function MessageRow({
   );
   const speaker = message.kind === "message" && message.speaker ? agentsById.get(message.speaker.id) : undefined;
   const fileAgentId = message.kind !== "message" ? undefined : message.speaker ? speaker?.id : shared.fileAgentId;
-  const pageIds = shared.placedPages.pagesByReply.get(message.id);
-  const fileBody = message.kind !== "message" ? "" : pageIds ? message.body : shownMessageText(message);
-  const cut = message.kind === "message" && fileBody.length < message.body.length;
   const finishedBody = message.kind !== "message" || !isStreamingReply(message);
   const looseTables = message.kind === "message";
   const agentReply = message.kind === "message" && message.author === "agent";
@@ -995,57 +996,62 @@ const MessageRow = memo(function MessageRow({
   const fileAttachments = agentMessage?.attachments;
   const fileTurnId = agentMessage?.turnId;
   const fileSpeakerId = agentMessage?.speaker?.id;
-  const bodyDirectory = useMemo(() => messageFileDirectory(fileBody), [fileBody]);
+  const fullBody = message.kind === "message" ? message.body : "";
+  const bodyDirectory = useMemo(() => messageFileDirectory(fullBody), [fullBody]);
   const directoryPath = bodyDirectory?.path;
   const directoryKind = bodyDirectory?.kind;
-  const openMessageFile = useMemo<OpenMessageFile>(() => {
-    const directory = directoryPath && directoryKind ? { path: directoryPath, kind: directoryKind } : null;
-    const turnAttachmentNamed = (name: string) =>
-      fileTurnId ? onlyAttachmentNamed(turnAttachments(fileTurnId, fileSpeakerId), name) : undefined;
-    const attachmentOf = (file: MessageFileTarget) => {
-      const name = messageTargetFileName(file);
-      return fileAttachments?.find((attachment) => attachment.name === name) ?? turnAttachmentNamed(name);
-    };
-    const chatAttachmentOf = (file: MessageFileTarget) =>
-      onlyAttachmentNamed(chatAttachments(), messageTargetFileName(file));
-    const shownInMessage = (file: MessageFileTarget | null) =>
-      file !== null && fileAttachments?.some((attachment) => attachment.name === messageTargetFileName(file)) === true;
-    const link = (href: string) => {
-      const target = messageLinkFileTargets(href, fileAgentId);
-      if (!target) return null;
-      return () =>
-        void openFile(
-          target.file,
-          target.written,
-          (target.written && attachmentOf(target.written)) || attachmentOf(target.file),
-          (target.written && chatAttachmentOf(target.written)) || chatAttachmentOf(target.file),
-        );
-    };
-    return {
-      code: (text) => {
-        const target = messageFileTarget(text, directory, fileAgentId);
-        return target
-          ? () => void openFile(target.file, target.written, attachmentOf(target.file), chatAttachmentOf(target.file))
-          : null;
-      },
-      link,
-      image: (href) => {
+  const fileActions = useCallback<MessageFileActionsOf>(
+    (openFile) => {
+      const directory = directoryPath && directoryKind ? { path: directoryPath, kind: directoryKind } : null;
+      const turnAttachmentNamed = (name: string) =>
+        fileTurnId ? onlyAttachmentNamed(turnAttachments(fileTurnId, fileSpeakerId), name) : undefined;
+      const attachmentOf = (file: MessageFileTarget) => {
+        const name = messageTargetFileName(file);
+        return fileAttachments?.find((attachment) => attachment.name === name) ?? turnAttachmentNamed(name);
+      };
+      const chatAttachmentOf = (file: MessageFileTarget) =>
+        onlyAttachmentNamed(chatAttachments(), messageTargetFileName(file));
+      const shownInMessage = (file: MessageFileTarget | null) =>
+        file !== null &&
+        fileAttachments?.some((attachment) => attachment.name === messageTargetFileName(file)) === true;
+      const link = (href: string) => {
         const target = messageLinkFileTargets(href, fileAgentId);
-        if (!target || shownInMessage(target.file) || shownInMessage(target.written)) return null;
-        return link(href);
-      },
-    };
-  }, [
-    directoryPath,
-    directoryKind,
-    fileAgentId,
-    fileAttachments,
-    fileTurnId,
-    fileSpeakerId,
-    turnAttachments,
-    chatAttachments,
-    openFile,
-  ]);
+        if (!target) return null;
+        return () =>
+          void openFile(
+            target.file,
+            target.written,
+            (target.written && attachmentOf(target.written)) || attachmentOf(target.file),
+            (target.written && chatAttachmentOf(target.written)) || chatAttachmentOf(target.file),
+          );
+      };
+      return {
+        code: (text) => {
+          const target = messageFileTarget(text, directory, fileAgentId);
+          return target
+            ? () => void openFile(target.file, target.written, attachmentOf(target.file), chatAttachmentOf(target.file))
+            : null;
+        },
+        link,
+        image: (href) => {
+          const target = messageLinkFileTargets(href, fileAgentId);
+          if (!target || shownInMessage(target.file) || shownInMessage(target.written)) return null;
+          return link(href);
+        },
+      };
+    },
+    [
+      directoryPath,
+      directoryKind,
+      fileAgentId,
+      fileAttachments,
+      fileTurnId,
+      fileSpeakerId,
+      turnAttachments,
+      chatAttachments,
+    ],
+  );
+  const openMessageFile = useMemo(() => fileActions(openFile), [fileActions, openFile]);
   const memberColor =
     message.kind === "message" && message.sender ? avatarHeadColor(message.sender.id, null) : undefined;
   const tone =
@@ -1374,8 +1380,9 @@ const MessageRow = memo(function MessageRow({
             className={message.author === "user" ? "self-end" : "self-start"}
             onPress={() =>
               openFullMessage(message, t("mobile.chat.message.text"), shared.remoteContent, {
+                author: message.author,
                 serverId,
-                agentId: fileAgentId,
+                fileActions,
               })
             }
           >
@@ -2202,6 +2209,7 @@ const LIST_STYLE = { flex: 1 } as const;
 const CONCEALED = { opacity: 0 } as const;
 
 function messageSourceText(message: ChatBubbleMessage): string {
+  if (!message.body.includes("](")) return message.body;
   const attachmentNames = new Map((message.attachments ?? []).map((attachment) => [attachment.id, attachment.name]));
   return expandAttachmentReferences(expandChatTagReferences(withChatPageTitles(message.body)), (reference) =>
     attachmentNames.get(reference.attachmentId),
@@ -2212,16 +2220,15 @@ function openFullMessage(
   message: ChatBubbleMessage,
   title: string,
   remoteContent: boolean,
-  files: { serverId: string; agentId: string | undefined },
+  origin: CodePreviewEntry["message"],
 ): void {
-  const markdown = readsAsMarkdown(message.body);
   const previewId = storeCodePreview({
-    kind: markdown ? "markdown" : "text",
-    source: markdown ? messageSourceText(message).trim() : message.body,
+    kind: readsAsMarkdown(message.body) ? "markdown" : "text",
+    source: messageSourceText(message).trim(),
     title,
     remoteContent,
     looseTables: true,
-    message: files,
+    message: origin,
   });
   router.push({ pathname: "/code-preview/[previewId]", params: { previewId } });
 }
@@ -3097,7 +3104,7 @@ export const ChatMessageList = memo(function ChatMessageList({
       togglePin: async (message, pinned) => actionHandlers.current.onTogglePin?.(message, pinned),
       marksUnread: (message) => actionHandlers.current.markUnreadMessageIds?.has(message.id) ?? true,
       sendToChannel: (message, channelId) => actionHandlers.current.onSendToChannel?.(message, channelId),
-      selectText: (message) => actionHandlers.current.onSelectText?.(message),
+      selectText: (message, shown) => actionHandlers.current.onSelectText?.(message, shown),
       selectionChange: (selected) => actionHandlers.current.onSelectionChange?.(selected),
       selectionArea: (view) => {
         selectionArea.current = view;

@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUniwind } from "uniwind";
 import { shareLocalAttachment } from "@/features/chat/components/attachment-preview";
 import { ScrollingCodeBlock } from "@/features/chat/components/chat-code-block";
-import { SharedFileLinks } from "@/features/chat/components/chat-file-actions";
+import { MessageFileLinks } from "@/features/chat/components/chat-file-actions";
 import {
   ChatGlassButton,
   ChatGlassIconButton,
@@ -189,6 +189,17 @@ function PreviewContent({ entry }: { entry: CodePreviewEntry }) {
     ...(file ? [shareAction] : []),
   ];
 
+  const markdownPreview = (
+    <MarkdownPreview
+      source={entry.source}
+      author={entry.message?.author}
+      remoteContent={remoteContent}
+      looseTables={entry.looseTables === true}
+      math={entry.math !== false}
+      insets={{ top: headerBottom, bottom: insets.bottom }}
+    />
+  );
+
   return (
     <View className="flex-1 bg-background">
       <SwitchLayer shown={view === "preview"} reducedMotion={reducedMotion}>
@@ -224,15 +235,13 @@ function PreviewContent({ entry }: { entry: CodePreviewEntry }) {
             dom={{ ...expoGoDomOptions, style: { flex: 1 }, containerStyle: { flex: 1 }, scrollEnabled: false }}
           />
         ) : entry.kind === "markdown" ? (
-          <MessageFileLinks message={entry.message}>
-            <MarkdownPreview
-              source={entry.source}
-              remoteContent={remoteContent}
-              looseTables={entry.looseTables === true}
-              math={entry.math !== false}
-              insets={{ top: headerBottom, bottom: insets.bottom }}
-            />
-          </MessageFileLinks>
+          entry.message ? (
+            <MessageFileLinks serverId={entry.message.serverId} fileActions={entry.message.fileActions}>
+              {markdownPreview}
+            </MessageFileLinks>
+          ) : (
+            markdownPreview
+          )
         ) : entry.kind === "chart" ? (
           <ChartPreview
             source={entry.source}
@@ -433,19 +442,16 @@ function PageFailed({ file }: { file: NonNullable<CodePreviewEntry["file"]> }) {
   );
 }
 
-function MessageFileLinks({ message, children }: { message: CodePreviewEntry["message"]; children: ReactNode }) {
-  if (!message) return children;
-  return <SharedFileLinks {...message}>{children}</SharedFileLinks>;
-}
-
 function MarkdownPreview({
   source,
+  author,
   remoteContent,
   looseTables,
   math,
   insets,
 }: {
   source: string;
+  author: NonNullable<CodePreviewEntry["message"]>["author"] | undefined;
   remoteContent: boolean;
   looseTables: boolean;
   math: boolean;
@@ -489,6 +495,8 @@ function MarkdownPreview({
               selectable
               remoteContent={remoteContent}
               looseTables={looseTables}
+              agentReply={author === "agent"}
+              literalWordStars={author === "user"}
               math={math}
             />
           )}
