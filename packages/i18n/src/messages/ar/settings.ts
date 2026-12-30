@@ -1047,7 +1047,7 @@ export const messages = {
     "يكتشف OpenBot على هذا الكمبيوتر متى تنتهي من الكلام. ويمكنه إرسال كلامك قبل انتهاء فترة التوقف أدناه.",
   "settings.voice.pause.title": "التوقف قبل الإرسال",
   "settings.voice.pause.description":
-    "في المحادثة الصوتية، يرسل OpenBot كلماتك عندما تتوقف عن الكلام لهذه المدة. اختر توقفًا أطول إذا كنت تتكلم ببطء أو تتوقف للتفكير. صوت Codex وGemini المباشر يحدد النهاية بنفسه.",
+    "في المحادثة الصوتية، يرسل OpenBot كلماتك عندما تتوقف عن الكلام لهذه المدة. اختر توقفًا أطول إذا كنت تتكلم ببطء أو تتوقف للتفكير. صوت GPT وGemini المباشر يحدد النهاية بنفسه.",
   "settings.voice.pause.seconds": "{seconds} ث",
   "settings.voice.pause.custom": "مخصّص",
   "settings.voice.pause.range": "أدخل مدة من {min} إلى {max} ثوانٍ.",
@@ -1072,11 +1072,11 @@ export const messages = {
   "settings.voice.speech.model.description": "يقرأ الردود بصوت عالٍ على هذا الحاسوب، في 31 لغة.",
   "settings.voice.speech.readReplies.title": "قراءة الردود بصوت عالٍ",
   "settings.voice.speech.readReplies.description": "عندما تُملي رسالة، يُقرأ الرد بصوت عالٍ. أَمْلِ مرة أخرى لإيقافه.",
-  "settings.voice.speech.codexLive.title": "صوت Codex المباشر",
+  "settings.voice.speech.codexLive.title": "صوت GPT المباشر",
   "settings.voice.speech.codexLive.description":
-    "تستخدم المحادثات الصوتية مع أي وكيل الصوت المباشر من OpenAI بتسجيل دخولك إلى Codex. يُرسَل صوتك وطلباتك وردود الوكيل إلى OpenAI.",
+    "تستخدم المحادثات الصوتية مع أي وكيل الصوت المباشر من OpenAI بتسجيل دخولك إلى ChatGPT. يُرسَل صوتك وطلباتك وردود الوكيل إلى OpenAI.",
   "settings.voice.speech.codexLive.serverDescription":
-    "تستخدم المحادثات الصوتية مع أي وكيل الصوت المباشر من OpenAI بتسجيل دخول الخادم إلى Codex. يُرسَل صوتك وطلباتك وردود الوكيل إلى OpenAI.",
+    "تستخدم المحادثات الصوتية مع أي وكيل الصوت المباشر من OpenAI بتسجيل دخول الخادم إلى ChatGPT. يُرسَل صوتك وطلباتك وردود الوكيل إلى OpenAI.",
   "settings.voice.geminiLive.title": "صوت Gemini المباشر",
   "settings.voice.geminiLive.description":
     "تستخدم المحادثات الصوتية مع أي وكيل Gemini 4 Live بمفتاح Gemini API الخاص بك. يُرسَل صوتك وطلباتك وردود الوكيل إلى Google.",
@@ -1237,10 +1237,10 @@ export const messages = {
   "settings.voice.languages.tinyasrDescription":
     "اختر اللغات التي تتحدثها. يثبّت TinyASR الإنجليزية وحزمة صغيرة لكل لغة هنا، ويكتشفها تلقائيًا.",
   "settings.voice.languages.description":
-    "تظهر النماذج التي تعرف هذه اللغات جيدًا أولًا، كمقترحة. ويتوقع صوت Codex المباشر أيضًا سماع هذه اللغات.",
+    "تظهر النماذج التي تعرف هذه اللغات جيدًا أولًا، كمقترحة. ويتوقع صوت GPT المباشر أيضًا سماع هذه اللغات.",
   "settings.voice.languages.edit": "تعديل اللغات المفضلة",
   "settings.voice.languages.dialogDescription":
-    "يقترح OpenBot نماذج الكلام التي تعرف هذه اللغات أفضل من غيرها. ويتوقع صوت Codex المباشر أيضًا سماع هذه اللغات.",
+    "يقترح OpenBot نماذج الكلام التي تعرف هذه اللغات أفضل من غيرها. ويتوقع صوت GPT المباشر أيضًا سماع هذه اللغات.",
   "settings.voice.languages.search": "ابحث عن لغات",
   "settings.voice.languages.chosen": "لغاتك",
   "settings.voice.languages.all": "كل اللغات",

@@ -957,7 +957,7 @@ export const messages = {
     "OpenBot memeriksa di komputer ini kapan Anda selesai berbicara. OpenBot dapat mengirim ucapan Anda sebelum jeda di bawah berakhir.",
   "settings.voice.pause.title": "Jeda sebelum mengirim",
   "settings.voice.pause.description":
-    "Dalam percakapan suara, OpenBot mengirim ucapan Anda setelah Anda berhenti berbicara selama jeda ini. Pilih jeda lebih lama jika Anda berbicara perlahan atau berhenti untuk berpikir. Suara langsung Codex dan Gemini mendeteksi akhir ucapan secara otomatis.",
+    "Dalam percakapan suara, OpenBot mengirim ucapan Anda setelah Anda berhenti berbicara selama jeda ini. Pilih jeda lebih lama jika Anda berbicara perlahan atau berhenti untuk berpikir. Suara langsung GPT dan Gemini mendeteksi akhir ucapan secara otomatis.",
   "settings.voice.pause.seconds": "{seconds} dtk",
   "settings.voice.pause.custom": "Khusus",
   "settings.voice.pause.range": "Masukkan {min} hingga {max} detik.",
@@ -1004,11 +1004,11 @@ export const messages = {
   "settings.voice.speech.readReplies.title": "Bacakan balasan",
   "settings.voice.speech.readReplies.description":
     "Saat Anda mendiktekan pesan, balasannya akan dibacakan. Mulai dikte lagi untuk menghentikannya.",
-  "settings.voice.speech.codexLive.title": "Suara langsung Codex",
+  "settings.voice.speech.codexLive.title": "Suara langsung GPT",
   "settings.voice.speech.codexLive.description":
-    "Percakapan suara dengan agen mana pun menggunakan suara langsung OpenAI melalui akun Codex Anda. Suara, permintaan Anda, dan balasan agen dikirim ke OpenAI.",
+    "Percakapan suara dengan agen mana pun menggunakan suara langsung OpenAI melalui akun ChatGPT Anda. Suara, permintaan Anda, dan balasan agen dikirim ke OpenAI.",
   "settings.voice.speech.codexLive.serverDescription":
-    "Percakapan suara dengan agen mana pun menggunakan suara langsung OpenAI melalui akun Codex server. Suara, permintaan Anda, dan balasan agen dikirim ke OpenAI.",
+    "Percakapan suara dengan agen mana pun menggunakan suara langsung OpenAI melalui akun ChatGPT server. Suara, permintaan Anda, dan balasan agen dikirim ke OpenAI.",
   "settings.voice.geminiLive.title": "Suara langsung Gemini",
   "settings.voice.geminiLive.description":
     "Percakapan suara dengan agen mana pun menggunakan Gemini 4 Live dengan kunci API Gemini Anda. Suara, permintaan Anda, dan balasan agen dikirim ke Google.",
@@ -1174,10 +1174,10 @@ export const messages = {
   "settings.voice.languages.tinyasrDescription":
     "Pilih bahasa yang Anda gunakan. TinyASR memasang bahasa Inggris dan paket kecil untuk setiap bahasa di sini, lalu mendeteksinya secara otomatis.",
   "settings.voice.languages.description":
-    "Model yang menguasai bahasa ini berada di urutan teratas sebagai saran. Suara langsung Codex juga memperkirakan Anda berbicara dalam bahasa ini.",
+    "Model yang menguasai bahasa ini berada di urutan teratas sebagai saran. Suara langsung GPT juga memperkirakan Anda berbicara dalam bahasa ini.",
   "settings.voice.languages.edit": "Edit bahasa pilihan",
   "settings.voice.languages.dialogDescription":
-    "OpenBot menyarankan model suara yang paling menguasai bahasa ini. Suara langsung Codex juga memperkirakan Anda berbicara dalam bahasa ini.",
+    "OpenBot menyarankan model suara yang paling menguasai bahasa ini. Suara langsung GPT juga memperkirakan Anda berbicara dalam bahasa ini.",
   "settings.voice.languages.search": "Cari bahasa",
   "settings.voice.languages.chosen": "Bahasa Anda",
   "settings.voice.languages.all": "Semua bahasa",

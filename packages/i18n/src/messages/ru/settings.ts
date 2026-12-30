@@ -1032,7 +1032,7 @@ export const messages = {
     "OpenBot определяет на этом компьютере, когда вы закончили говорить. Он может отправить ваши слова до конца указанной ниже паузы.",
   "settings.voice.pause.title": "Пауза перед отправкой",
   "settings.voice.pause.description":
-    "В голосовом разговоре OpenBot отправляет ваши слова, когда вы молчите столько времени. Выберите паузу длиннее, если говорите медленно или останавливаетесь подумать. Живой голос Codex и Gemini сам находит конец.",
+    "В голосовом разговоре OpenBot отправляет ваши слова, когда вы молчите столько времени. Выберите паузу длиннее, если говорите медленно или останавливаетесь подумать. Живой голос GPT и Gemini сам находит конец.",
   "settings.voice.pause.seconds": "{seconds} с",
   "settings.voice.pause.custom": "Своя пауза",
   "settings.voice.pause.range": "Введите время от {min} до {max} секунд.",
@@ -1057,11 +1057,11 @@ export const messages = {
   "settings.voice.speech.readReplies.title": "Читать ответы вслух",
   "settings.voice.speech.readReplies.description":
     "Когда вы диктуете сообщение, ответ читается вслух. Чтобы остановить его, начните диктовать снова.",
-  "settings.voice.speech.codexLive.title": "Живой голос Codex",
+  "settings.voice.speech.codexLive.title": "Живой голос GPT",
   "settings.voice.speech.codexLive.description":
-    "Голосовые разговоры с любым агентом используют живой голос OpenAI с вашим входом в Codex. Ваш голос, ваши запросы и ответы агента передаются в OpenAI.",
+    "Голосовые разговоры с любым агентом используют живой голос OpenAI с вашим входом в ChatGPT. Ваш голос, ваши запросы и ответы агента передаются в OpenAI.",
   "settings.voice.speech.codexLive.serverDescription":
-    "Голосовые разговоры с любым агентом используют живой голос OpenAI со входом в Codex на сервере. Ваш голос, ваши запросы и ответы агента передаются в OpenAI.",
+    "Голосовые разговоры с любым агентом используют живой голос OpenAI со входом в ChatGPT на сервере. Ваш голос, ваши запросы и ответы агента передаются в OpenAI.",
   "settings.voice.geminiLive.title": "Живой голос Gemini",
   "settings.voice.geminiLive.description":
     "Голосовые разговоры с любым агентом используют Gemini 4 Live с вашим ключом Gemini API. Ваш голос, ваши запросы и ответы агента передаются в Google.",
@@ -1199,10 +1199,10 @@ export const messages = {
   "settings.voice.languages.tinyasrDescription":
     "Выберите языки, на которых вы говорите. TinyASR устанавливает английский и небольшой пакет для каждого выбранного языка и определяет их автоматически.",
   "settings.voice.languages.description":
-    "Модели, которые хорошо знают эти языки, показываются первыми как рекомендуемые. Живой голос Codex тоже ожидает услышать эти языки.",
+    "Модели, которые хорошо знают эти языки, показываются первыми как рекомендуемые. Живой голос GPT тоже ожидает услышать эти языки.",
   "settings.voice.languages.edit": "Изменить предпочтительные языки",
   "settings.voice.languages.dialogDescription":
-    "OpenBot предлагает речевые модели, которые лучше всего знают эти языки. Живой голос Codex тоже ожидает услышать эти языки.",
+    "OpenBot предлагает речевые модели, которые лучше всего знают эти языки. Живой голос GPT тоже ожидает услышать эти языки.",
   "settings.voice.languages.search": "Поиск языков",
   "settings.voice.languages.chosen": "Ваши языки",
   "settings.voice.languages.all": "Все языки",

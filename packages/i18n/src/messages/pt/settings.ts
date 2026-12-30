@@ -994,7 +994,7 @@ export const messages = {
     "O OpenBot detecta neste computador quando você termina de falar. Ele pode enviar suas palavras antes do fim da pausa abaixo.",
   "settings.voice.pause.title": "Pausa antes de enviar",
   "settings.voice.pause.description":
-    "Em uma conversa por voz, o OpenBot envia suas palavras quando você para de falar por esse tempo. Escolha uma pausa maior se você fala devagar ou para para pensar. As vozes ao vivo do Codex e do Gemini encontram o fim sozinhas.",
+    "Em uma conversa por voz, o OpenBot envia suas palavras quando você para de falar por esse tempo. Escolha uma pausa maior se você fala devagar ou para para pensar. As vozes ao vivo do GPT e do Gemini encontram o fim sozinhas.",
   "settings.voice.pause.seconds": "{seconds} s",
   "settings.voice.pause.custom": "Personalizada",
   "settings.voice.pause.range": "Insira um valor de {min} a {max} segundos.",
@@ -1019,11 +1019,11 @@ export const messages = {
   "settings.voice.speech.readReplies.title": "Ler respostas em voz alta",
   "settings.voice.speech.readReplies.description":
     "Quando você dita uma mensagem, a resposta é lida em voz alta. Dite de novo para parar.",
-  "settings.voice.speech.codexLive.title": "Voz ao vivo do Codex",
+  "settings.voice.speech.codexLive.title": "Voz ao vivo do GPT",
   "settings.voice.speech.codexLive.description":
-    "As conversas por voz com qualquer agente usam a voz ao vivo da OpenAI com a sua sessão do Codex. A sua voz, os seus pedidos e as respostas do agente vão para a OpenAI.",
+    "As conversas por voz com qualquer agente usam a voz ao vivo da OpenAI com a sua sessão do ChatGPT. A sua voz, os seus pedidos e as respostas do agente vão para a OpenAI.",
   "settings.voice.speech.codexLive.serverDescription":
-    "As conversas por voz com qualquer agente usam a voz ao vivo da OpenAI com a sessão do Codex do servidor. A sua voz, os seus pedidos e as respostas do agente vão para a OpenAI.",
+    "As conversas por voz com qualquer agente usam a voz ao vivo da OpenAI com a sessão do ChatGPT do servidor. A sua voz, os seus pedidos e as respostas do agente vão para a OpenAI.",
   "settings.voice.geminiLive.title": "Voz ao vivo do Gemini",
   "settings.voice.geminiLive.description":
     "As conversas por voz com qualquer agente usam o Gemini 4 Live com a sua chave de API do Gemini. A sua voz, os seus pedidos e as respostas do agente vão para o Google.",
@@ -1161,10 +1161,10 @@ export const messages = {
   "settings.voice.languages.tinyasrDescription":
     "Escolha os idiomas que você fala. O TinyASR instala inglês e um pacote pequeno para cada idioma aqui e os detecta automaticamente.",
   "settings.voice.languages.description":
-    "Os modelos que conhecem bem esses idiomas aparecem primeiro, como sugeridos. A voz ao vivo do Codex também espera ouvir esses idiomas.",
+    "Os modelos que conhecem bem esses idiomas aparecem primeiro, como sugeridos. A voz ao vivo do GPT também espera ouvir esses idiomas.",
   "settings.voice.languages.edit": "Editar idiomas preferidos",
   "settings.voice.languages.dialogDescription":
-    "O OpenBot sugere os modelos de voz que melhor conhecem esses idiomas. A voz ao vivo do Codex também espera ouvir esses idiomas.",
+    "O OpenBot sugere os modelos de voz que melhor conhecem esses idiomas. A voz ao vivo do GPT também espera ouvir esses idiomas.",
   "settings.voice.languages.search": "Pesquisar idiomas",
   "settings.voice.languages.chosen": "Seus idiomas",
   "settings.voice.languages.all": "Todos os idiomas",

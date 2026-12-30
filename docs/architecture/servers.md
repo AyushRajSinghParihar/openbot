@@ -175,7 +175,10 @@ every value and picture that the tree names exists, text contrast against the ba
 and that the fixed content fits each size inside the system margins. The phone draws the tree with
 WidgetKit on iOS and Glance on Android, and draws on Android as pictures what Glance cannot draw.
 The host keeps the pictures in `custom-widgets/<widgetId>/` in its user data; `POST
-/v1/custom-widgets/picture` sends one, with its hash, so the phone downloads it only when it changes. An agent makes a
+/v1/custom-widgets/picture` sends one, with its hash, so the phone downloads it only when it changes. A
+design has at most two pictures, because released phones refuse a list with more. The host counts the pictures that an
+update keeps and refuses a third one. A widget that an older host saved with more keeps them all on the host, and the
+phone gets two of them, the background first. An agent makes a
 widget only in its own chat, and the people who sent the messages of that turn own it. A routine of
 the agent can change its values. The host keeps the widgets in `openbot-custom-widgets-v1.json` in its
 user data (`src/backend/custom-widget-store.ts`). A member reads and changes only the widgets that
@@ -700,7 +703,9 @@ connections of that member. `POST /v1/live-voice/stop` with `{ sessionId }` stop
 caller only. The host also stops it when the last event connection of the logical session that started
 it closes. The host advertises this capability to clients on protocol 9 and later. The desktop
 and web clients use live voice on a joined server when the host advertises it and the user turns it on
-in Settings. The mobile app uses it in the voice conversation of an agent chat
+in Settings. While it is off and ChatGPT is ready, the first desktop voice conversation that uses the
+computer's voice shows a notice that turns GPT live voice on for the next one. In the web client an
+admin sees the voice button while it is off; the click asks to turn it on, then starts the call. The mobile app uses it in the voice conversation of an agent chat
 when the host advertises it, the user turned on GPT live voice in Settings → Voice, and the app binary
 has WebRTC (`react-native-webrtc`); otherwise the phone's own voice conversation runs. The phone sends
 a voice name only when the contract lists it.
