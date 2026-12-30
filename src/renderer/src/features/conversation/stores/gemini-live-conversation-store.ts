@@ -48,6 +48,7 @@ const RECONNECT_LIMIT = 3;
 const TRANSCRIPT_QUIET_MS = 700;
 const TRANSCRIPT_WAIT_MS = 2_000;
 const SAME_SPEECH_CALLS_MS = 3_000;
+const QUICK_SPEECH_MS = 10_000;
 const GOODBYE_RESULT = "The user ended the call. Say only a short goodbye in the user's language.";
 const REFUSED_CLOSE_CODES: ReadonlySet<number> = new Set([1007, 1008]);
 const SCHEDULING_REFUSAL = /\bscheduling\b/i;
@@ -74,6 +75,9 @@ interface UserSpeech {
   starts: number;
   isAnswered: boolean;
   calledAt: number;
+  activeAt: number;
+  passedStarts: number;
+  passedWords: string | null;
   readonly requests: Set<string>;
 }
 
@@ -228,6 +232,9 @@ const newSpeech = (starts = 0): UserSpeech => ({
   starts,
   isAnswered: false,
   calledAt: 0,
+  activeAt: 0,
+  passedStarts: 0,
+  passedWords: "",
   requests: new Set(),
 });
 const includesWords = (request: string, said: string) =>
@@ -651,9 +658,43 @@ export function createGeminiLiveConversation(
       lastCall = { callId, carried: request };
       spokeSinceRequest = hearing;
     }
+    const isOfEarlierStart = hearing && speech.starts > 1;
+    usePassedStart(request);
     speech.requests.add(comparableWords(request));
     speech.calledAt = performance.now();
-    if (hearing && speech.starts > 1) speech = newSpeech(speech.starts - 1);
+    if (isOfEarlierStart) speech = nextSpeech(speech.starts - 1);
+  }
+
+  function nextSpeech(starts: number): UserSpeech {
+    const { passedStarts, passedWords } = speech;
+    return { ...newSpeech(starts), passedStarts, passedWords };
+  }
+
+  function usePassedStart(request: string): void {
+    const { passedStarts, passedWords, requests, words } = speech;
+    if (passedStarts === 0 || requests.has(comparableWords(request))) return;
+    if (passedWords !== null && includesWords(words, request) && !includesWords(passedWords, request)) {
+      speech.passedStarts = 0;
+      return;
+    }
+    speech.passedStarts -= 1;
+    speech.starts += 1;
+  }
+
+  function startSpeech(): void {
+    const { starts, requests, isAnswered, activeAt, passedStarts, passedWords, words } = speech;
+    const now = performance.now();
+    const unused = Math.max(0, starts - requests.size);
+    if (isAnswered) {
+      speech = newSpeech();
+      if (passedStarts + unused > 0 && now - activeAt <= QUICK_SPEECH_MS) {
+        speech.passedStarts = passedStarts + unused;
+        speech.passedWords = passedWords !== null && words.trim() ? `${passedWords} ${words}` : null;
+      }
+    } else if (requests.size > 0) speech = nextSpeech(unused);
+    speech.starts += 1;
+    speech.words += " ";
+    speech.activeAt = now;
   }
 
   function hold(callId: string, request: string): void {
@@ -818,14 +859,14 @@ export function createGeminiLiveConversation(
   }
 
   function onVoiceActivity(type: string | undefined): void {
-    if (type === "ACTIVITY_END") hearing = false;
+    if (type === "ACTIVITY_END") {
+      hearing = false;
+      speech.activeAt = performance.now();
+    }
     if (type !== "ACTIVITY_START") return;
     void sendSettled();
     if (/\S$/u.test(userLine)) userLine += " ";
-    if (speech.isAnswered) speech = newSpeech();
-    else if (speech.requests.size > 0) speech = newSpeech(Math.max(0, speech.starts - speech.requests.size));
-    speech.starts += 1;
-    speech.words += " ";
+    startSpeech();
     reportsSpeech = true;
     hearing = true;
     transcriptDue = true;

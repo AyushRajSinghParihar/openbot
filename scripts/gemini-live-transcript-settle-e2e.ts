@@ -1735,6 +1735,97 @@ check(
   { twoSpeeches, threeSpeeches },
 );
 
+const voiceBetween: Record<string, string> = {};
+for (const [name, first, late, second, secondCalledEarly] of [
+  ["words before", bank, "", "", false],
+  ["words late", "", bank, "", false],
+  ["no words", "", "", "", false],
+  ["other words", bank, "", "And look at my inbox again.", false],
+  ["both late", "", bank, "And look at my inbox again.", false],
+  ["called in the second", bank, "", "", true],
+  ["late and called in the second", "", bank, "", true],
+] as const)
+  voiceBetween[name] = (
+    await requestsOf(async (call) => {
+      await answeredBefore(call, mail);
+      speaks(call);
+      if (first) call.receive(transcript(first));
+      voiceSays(call, "You have two letters.");
+      call.receive(speechStarts);
+      if (!secondCalledEarly) call.receive(speechEnds);
+      if (late) call.receive(transcript(late));
+      await handOver(call, "call-107", bank);
+      if (secondCalledEarly) call.receive(speechEnds);
+      if (second) call.receive(transcript(second));
+      answers("call-107");
+      advance(5_000);
+      await handOver(call, "call-108", mail);
+      answers("call-108");
+      await handOver(call, "call-109", mail);
+      await handOver(call, "call-110", bank);
+    })
+  ).sent;
+const oldRepeatAfterSmallTalk: string[] = [];
+for (const [smallTalk, request, waits] of [
+  ["Hello.", bank, 1_000],
+  ["", "", 15_000],
+] as const)
+  oldRepeatAfterSmallTalk.push(
+    (
+      await requestsOf(async (call) => {
+        await answeredBefore(call, mail);
+        speaks(call);
+        if (smallTalk) call.receive(transcript(smallTalk));
+        voiceSays(call, "Hi, what can I do?");
+        advance(waits);
+        speaks(call);
+        if (request) call.receive(transcript(request));
+        await handOver(call, "call-111", bank);
+        answers("call-111");
+        voiceSays(call, "Done.");
+        await handOver(call, "call-112", mail);
+        await handOver(call, "call-113", bank);
+      })
+    ).sent,
+  );
+check(
+  "two sentences with the voice between them send both requests, and small talk lets no repeat through",
+  Object.values(voiceBetween).every((sent) => sent === [mail, bank, mail].join("|")) &&
+    oldRepeatAfterSmallTalk.every((sent) => sent === [mail, bank].join("|")),
+  { voiceBetween, oldRepeatAfterSmallTalk },
+);
+
+const answersPart = (callId: string, text: string) =>
+  hostEvent({ type: "answer", sessionId: session.sessionId, callId, success: true, text, more: true });
+const repeatAfterFirstPart = await requestsOf(async (call) => {
+  say(call, mail);
+  await handOver(call, "call-114", mail);
+  answersPart("call-114", "You have two letters.");
+  await handOver(call, "call-115", mail);
+  answers("call-114");
+  await handOver(call, "call-116", mail);
+});
+const repeatDuringApproval = await requestsOf(async (call) => {
+  say(call, mail);
+  await handOver(call, "call-117", mail);
+  answersPart("call-117", LIVE_VOICE_APPROVAL_NOTICE);
+  await handOver(call, "call-118", mail);
+});
+const failsAfterFirstPart = await requestsOf(async (call) => {
+  say(call, mail);
+  await handOver(call, "call-119", mail);
+  answersPart("call-119", "You have two letters.");
+  answers("call-119", false);
+  await handOver(call, "call-120", mail);
+});
+check(
+  "a repeat after the first part of an answer is not sent, and a repeat while an approval waits or after a failure is",
+  repeatAfterFirstPart.sent === mail &&
+    repeatDuringApproval.sent === `${mail}|${mail}` &&
+    failsAfterFirstPart.sent === `${mail}|${mail}`,
+  { repeatAfterFirstPart, repeatDuringApproval, failsAfterFirstPart },
+);
+
 const callBeforeSpeechEnds: string[] = [];
 for (const [first, rest] of [
   [mail, ""],
