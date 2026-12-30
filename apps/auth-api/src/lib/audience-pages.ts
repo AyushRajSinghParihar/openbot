@@ -160,7 +160,6 @@ export const AUDIENCE_TEXT = {
       "Describe to the agent what you want.",
       "Agents will start doing real work.",
     ],
-    picture: { plans: "AI plans", connect: "Connect", connected: "Connected" },
   },
   control: {
     heading: "You decide what goes out",
@@ -333,8 +332,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
       subject: "Weekly report",
       draft: "Search brought more visits this week. Ads stayed flat. Next week we test a new ad.",
     },
-    starterPrompt:
-      "Create an agent that prepares weekly client reports. Ask me which client to start with and where the numbers are. Write a one-page draft and wait for my review.",
+    starterPrompt: "Create an agent that prepares weekly client reports.",
     closing: "Next Monday, the report\nis waiting for you.",
     beam: "#a46cf5",
   },
@@ -415,8 +413,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
       subject: "Kitchen repaint",
       draft: "Hi, do you have any questions about the quote? I am happy to go through it.",
     },
-    starterPrompt:
-      "Create an agent that helps me follow up on quotes. Ask me where I keep them. Each week, list the ones without an answer and draft a short message for each. Do not send anything without my approval.",
+    starterPrompt: "Create an agent that helps me follow up on quotes.",
     closing: "Every quote gets\na follow-up this week.",
     beam: "#ff7a2f",
   },
@@ -485,8 +482,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
       subject: "What shipped this week",
       draft: "You can now export to CSV. Search is faster, and login works on Safari again.",
     },
-    starterPrompt:
-      "Create an agent that writes my weekly product update. Ask me where my project is. Every Friday, collect what changed, draft a short post and wait for my review.",
+    starterPrompt: "Create an agent that writes my weekly product update.",
     closing: "This Friday, your update\nis already drafted.",
     beam: "#38c8ff",
   },
@@ -562,8 +558,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
       subject: "Wool rug, another size",
       draft: "Hi, we can change the size. Which one would you like?",
     },
-    starterPrompt:
-      "Help me design a team of agents for a client process. Ask me about the process, who does it today and which step a person must approve. Then propose the agents and their roles.",
+    starterPrompt: "Help me design a team of agents for a client process.",
     closing: "Bring your client a team,\nnot a slide deck.",
     beam: "#3d6bff",
   },
@@ -637,8 +632,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
       subject: "This week’s issue",
       draft: "Three things worth reading, and one tool we tried.",
     },
-    starterPrompt:
-      "Ask me which prompt I repeat most often. Turn it into an agent with a clear role and a schedule, then run it once so I can check the result.",
+    starterPrompt: "Ask me which prompt I repeat most often. Turn it into an agent.",
     closing: "Stop typing the same\nprompt every week.",
     beam: "#dfe6ff",
   },

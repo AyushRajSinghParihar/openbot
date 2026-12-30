@@ -1,17 +1,14 @@
 import { ProviderLogo } from "@openbot/brand";
 import { prefersReducedMotion } from "@openbot/ui/utils";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
+import { createEffect, createSignal, createUniqueId, For } from "solid-js";
 import {
   AUDIENCE_PROVIDERS,
   AUDIENCE_TEXT,
   type AudienceApproval,
   type AudiencePageContent,
 } from "../../lib/audience-pages";
-import { type DownloadPlatform, detectDownloadPlatform } from "../../lib/download-platforms";
 import { createLandingReveal } from "../landing/createLandingReveal";
-import { LandingIcon } from "../landing/LandingIcon";
-import { AudienceInstaller } from "./AudienceInstaller";
 import "./AudienceSteps.css";
 
 const STEP_SHOWN_MS = 3_200;
@@ -30,17 +27,11 @@ export function AudienceSteps(props: { page: AudiencePageContent }) {
   const id = createUniqueId();
   const text = AUDIENCE_TEXT.steps;
   const [active, setActive] = createSignal(0);
-  const [platform, setPlatform] = createSignal<DownloadPlatform>("macos");
   let stage: HTMLDivElement | undefined;
   let tabs: HTMLDivElement | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let chosen = false;
   const revealed = createLandingReveal(() => stage, { rootMargin: "0px 0px -35% 0px" });
-
-  onSettled(() => {
-    const detected = detectDownloadPlatform(navigator);
-    if (detected) setPlatform(detected);
-  });
 
   function play(step: number): void {
     timer = setTimeout(() => {
@@ -72,8 +63,8 @@ export function AudienceSteps(props: { page: AudiencePageContent }) {
 
   return (
     <section class="audience-section" aria-labelledby="audience-steps-title">
-      <h2 id="audience-steps-title">{text.heading}</h2>
       <div class="audience-steps">
+        <h2 id="audience-steps-title">{text.heading}</h2>
         <div
           ref={tabs}
           class="audience-steps-list"
@@ -100,25 +91,16 @@ export function AudienceSteps(props: { page: AudiencePageContent }) {
             )}
           </For>
         </div>
-        <div
-          ref={stage}
-          class="audience-steps-stage"
-          data-revealed={revealed() ? "true" : "false"}
-          style={{ "--audience-beam": props.page.beam }}
-        >
-          <StepPanel id={id} step={0} active={active()}>
-            <div class="audience-step-installer">
-              <AudienceInstaller platform={platform()} />
-            </div>
+        <div ref={stage} class="audience-steps-stage" data-revealed={revealed() ? "true" : "false"}>
+          <StepPanel id={id} step={0} scene="arrive" active={active()} />
+          <StepPanel id={id} step={1} scene="connect" active={active()}>
+            <PlansNote />
           </StepPanel>
-          <StepPanel id={id} step={1} active={active()}>
-            <PlansPicture />
+          <StepPanel id={id} step={2} scene="describe" active={active()}>
+            <PromptNote prompt={props.page.starterPrompt} />
           </StepPanel>
-          <StepPanel id={id} step={2} active={active()}>
-            <PromptPicture prompt={props.page.starterPrompt} />
-          </StepPanel>
-          <StepPanel id={id} step={3} active={active()}>
-            <WorkPicture approval={props.page.approval} />
+          <StepPanel id={id} step={3} scene="work" active={active()}>
+            <WorkNote approval={props.page.approval} />
           </StepPanel>
         </div>
       </div>
@@ -126,7 +108,7 @@ export function AudienceSteps(props: { page: AudiencePageContent }) {
   );
 }
 
-function StepPanel(props: { id: string; step: number; active: number; children: JSX.Element }) {
+function StepPanel(props: { id: string; step: number; scene: string; active: number; children?: JSX.Element }) {
   return (
     <div
       class="audience-step-panel"
@@ -135,74 +117,55 @@ function StepPanel(props: { id: string; step: number; active: number; children: 
       aria-labelledby={`${props.id}-tab-${props.step}`}
       data-active={props.active === props.step ? "true" : "false"}
     >
-      {props.children}
-    </div>
-  );
-}
-
-function PlansPicture() {
-  const text = AUDIENCE_TEXT.steps.picture;
-  return (
-    <div class="audience-step-plans">
-      <p>{text.plans}</p>
-      <ul>
-        <For each={AUDIENCE_PROVIDERS}>
-          {(plan, index) => (
-            <li class="audience-step-plan">
-              <ProviderLogo provider={plan.provider} class="audience-step-plan-logo" />
-              <span>{plan.name}</span>
-              <Show when={index() === 0} fallback={<span class="audience-step-connect">{text.connect}</span>}>
-                <span class="audience-step-connected">
-                  <LandingIcon name="check" class="audience-step-check" />
-                  {text.connected}
-                </span>
-              </Show>
-            </li>
-          )}
-        </For>
-      </ul>
-    </div>
-  );
-}
-
-function PromptPicture(props: { prompt: string }) {
-  return (
-    <div class="audience-step-composer">
-      <p>
-        <For each={props.prompt.split(" ")}>
-          {(word, index) => (
-            <>
-              <span style={{ "--audience-word": index() }}>{word}</span>{" "}
-            </>
-          )}
-        </For>
-      </p>
-      <span class="audience-step-send">
-        <LandingIcon name="arrow-right" class="audience-step-arrow" />
-      </span>
-    </div>
-  );
-}
-
-function WorkPicture(props: { approval: AudienceApproval }) {
-  return (
-    <div class="audience-step-work">
-      <ul>
-        <For each={props.approval.steps}>
-          {(step, index) => (
-            <li style={{ "--audience-work": index() }}>
-              <span class="audience-step-done">
-                <LandingIcon name="check" class="audience-step-check" />
-              </span>
-              {step}
-            </li>
-          )}
-        </For>
-      </ul>
-      <div class="audience-step-paper">
-        <strong>{props.approval.subject}</strong>
-        <p>{props.approval.draft}</p>
+      <div class="audience-step-scene" data-scene={props.scene}>
+        <img
+          src={`/audience/step-${props.scene}.webp`}
+          alt=""
+          width="1536"
+          height="1024"
+          loading="lazy"
+          decoding="async"
+        />
+        {props.children}
       </div>
+    </div>
+  );
+}
+
+function PlansNote() {
+  return (
+    <ul class="audience-step-plans">
+      <For each={AUDIENCE_PROVIDERS}>
+        {(plan) => (
+          <li>
+            <ProviderLogo provider={plan.provider} class="audience-step-plan-logo" />
+            {plan.name}
+          </li>
+        )}
+      </For>
+    </ul>
+  );
+}
+
+function PromptNote(props: { prompt: string }) {
+  return (
+    <p class="audience-step-prompt">
+      <For each={props.prompt.split(" ")}>
+        {(word, index) => (
+          <>
+            <span style={{ "--audience-word": index() }}>{word}</span>{" "}
+          </>
+        )}
+      </For>
+    </p>
+  );
+}
+
+function WorkNote(props: { approval: AudienceApproval }) {
+  return (
+    <div class="audience-step-result">
+      <strong>{props.approval.subject}</strong>
+      <p>{props.approval.draft}</p>
     </div>
   );
 }
