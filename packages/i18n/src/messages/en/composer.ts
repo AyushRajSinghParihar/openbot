@@ -230,7 +230,6 @@ export const messages = defineMessages("composer", {
   "composer.picker.section.messages": "In messages",
   "composer.runner.label": "Runs on",
   "composer.runner.menu": "Computer for this chat",
-  "composer.runner.runsOn": "Runs on {name}",
   "composer.runner.copying": "Copying files {done}/{total}",
   "composer.runner.offline": "Offline",
   "composer.runner.update": "Needs an update",

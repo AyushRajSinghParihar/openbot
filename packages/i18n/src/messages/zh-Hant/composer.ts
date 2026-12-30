@@ -218,7 +218,6 @@ export const messages = {
   "composer.picker.section.messages": "訊息中",
   "composer.runner.label": "執行於",
   "composer.runner.menu": "此聊天使用的電腦",
-  "composer.runner.runsOn": "在 {name} 上執行",
   "composer.runner.copying": "正在複製檔案 {done}/{total}",
   "composer.runner.offline": "離線",
   "composer.runner.update": "需要更新",

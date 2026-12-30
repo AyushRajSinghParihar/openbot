@@ -235,7 +235,6 @@ export const messages = {
   "composer.picker.section.messages": "В сообщениях",
   "composer.runner.label": "Работает на",
   "composer.runner.menu": "Компьютер для этого чата",
-  "composer.runner.runsOn": "Работает на {name}",
   "composer.runner.copying": "Копирование файлов {done}/{total}",
   "composer.runner.offline": "Не в сети",
   "composer.runner.update": "Нужно обновление",

@@ -76,7 +76,7 @@ import {
   REASONING_LABEL,
   splitServiceName,
 } from "./provider-model-options";
-import { RunnerChoice, type RunnerChoiceView, RunnerTriggerMark } from "./RunnerChoice";
+import { RunnerChoice, type RunnerChoiceView } from "./RunnerChoice";
 import { SwapLabel, type SwapMotion } from "./SwapLabel";
 
 export interface ProviderModelScope {
@@ -761,17 +761,6 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
   const effortRowName = () => t(props.compact ? "provider.picker.thinking" : "provider.picker.effort");
   const triggerPool = () =>
     props.foreignProvider === undefined && railPool(props.provider) !== null && currentAccount() === null;
-  const remoteRunner = createMemo(() => {
-    const state = props.runner?.state;
-    return state && state.runnerId !== null ? state : undefined;
-  });
-  const runnerSummary = () => {
-    const state = remoteRunner();
-    if (!state) return null;
-    return state.problem === null
-      ? t("composer.runner.runsOn", { name: state.runnerName ?? t("composer.runner.removed") })
-      : text.sourceText(state.problem);
-  };
   const triggerSummary = () =>
     [
       triggerModelName(),
@@ -779,7 +768,6 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
       triggerSpeedName(),
       triggerAccount(),
       triggerPool() ? t("provider.account.poolChip") : null,
-      runnerSummary(),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -904,7 +892,6 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                 {t("provider.account.poolChip")}
               </span>
             </Show>
-            <Show when={remoteRunner()}>{(state) => <RunnerTriggerMark state={state()} />}</Show>
           </span>
           <ChevronDownIcon />
         </Popover.Trigger>

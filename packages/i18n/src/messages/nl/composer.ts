@@ -239,7 +239,6 @@ export const messages = {
   "composer.picker.section.messages": "In berichten",
   "composer.runner.label": "Draait op",
   "composer.runner.menu": "Computer voor deze chat",
-  "composer.runner.runsOn": "Draait op {name}",
   "composer.runner.copying": "Bestanden kopiëren {done}/{total}",
   "composer.runner.offline": "Offline",
   "composer.runner.update": "Update nodig",

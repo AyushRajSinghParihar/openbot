@@ -1,5 +1,5 @@
 import { type ChatRunner, HOME_COMPUTER, type RunnerSummary } from "@openbot/contracts/ipc";
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Server, Text } from "@openbot/ui";
+import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Text } from "@openbot/ui";
 import { createMemo, Show } from "solid-js";
 import { useText } from "../text";
 
@@ -26,25 +26,6 @@ const sameOptions = (previous: RunnerOption[], next: RunnerOption[]) =>
 
 function runnerName(state: ChatRunner, removed: string): string {
   return state.runnerId === null ? state.homeName : (state.runnerName ?? removed);
-}
-
-export function RunnerTriggerMark(props: { state: ChatRunner }) {
-  const { t } = useText();
-  const label = () => {
-    const { sync } = props.state;
-    return sync
-      ? t("composer.runner.copying", { done: sync.done, total: sync.total })
-      : runnerName(props.state, t("composer.runner.removed"));
-  };
-  return (
-    <span
-      class="provider-model-trigger-effort provider-model-trigger-runner"
-      data-problem={props.state.problem === null ? undefined : ""}
-    >
-      <Server aria-hidden="true" />
-      <span>{label()}</span>
-    </span>
-  );
 }
 
 export function RunnerChoice(props: { view: RunnerChoiceView }) {

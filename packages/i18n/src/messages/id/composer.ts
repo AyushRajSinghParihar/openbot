@@ -237,7 +237,6 @@ export const messages = {
   "composer.picker.section.messages": "Dalam pesan",
   "composer.runner.label": "Berjalan di",
   "composer.runner.menu": "Komputer untuk chat ini",
-  "composer.runner.runsOn": "Berjalan di {name}",
   "composer.runner.copying": "Menyalin file {done}/{total}",
   "composer.runner.offline": "Offline",
   "composer.runner.update": "Perlu diperbarui",

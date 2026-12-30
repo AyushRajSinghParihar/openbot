@@ -244,7 +244,6 @@ export const messages = {
   "composer.picker.section.messages": "Dans les messages",
   "composer.runner.label": "S’exécute sur",
   "composer.runner.menu": "Ordinateur de cette discussion",
-  "composer.runner.runsOn": "S’exécute sur {name}",
   "composer.runner.copying": "Copie des fichiers {done}/{total}",
   "composer.runner.offline": "Hors ligne",
   "composer.runner.update": "Mise à jour requise",

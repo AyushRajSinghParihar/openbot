@@ -240,7 +240,6 @@ export const messages = {
   "composer.picker.section.messages": "Nei messaggi",
   "composer.runner.label": "In esecuzione su",
   "composer.runner.menu": "Computer per questa chat",
-  "composer.runner.runsOn": "In esecuzione su {name}",
   "composer.runner.copying": "Copia dei file {done}/{total}",
   "composer.runner.offline": "Offline",
   "composer.runner.update": "Da aggiornare",

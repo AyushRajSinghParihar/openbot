@@ -227,7 +227,6 @@ export const messages = {
   "composer.picker.section.messages": "메시지에서",
   "composer.runner.label": "실행 위치",
   "composer.runner.menu": "이 채팅의 컴퓨터",
-  "composer.runner.runsOn": "{name}에서 실행",
   "composer.runner.copying": "파일 복사 중 {done}/{total}",
   "composer.runner.offline": "오프라인",
   "composer.runner.update": "업데이트 필요",
