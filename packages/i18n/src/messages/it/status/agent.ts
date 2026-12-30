@@ -6,6 +6,11 @@ export const messages = {
   "status.agent.followUpsFailedReason": "Un controllo GitHub non è riuscito sull’ultimo commit.",
   "status.agent.followUpsMeetingReason": "Con {people}",
   "status.agent.mcpToolApproval": "Usa l’app {app}: {tool}",
+  "status.agent.choiceLimit": {
+    one: "Scegline solo {count}.",
+    many: "Scegline al massimo {count}.",
+    other: "Scegline al massimo {count}.",
+  },
   "status.agent.mcpConsentAllowOnce": "Consenti una volta",
   "status.agent.mcpConsentAllowOnceDetail": "Consenti questa richiesta di {name}.",
   "status.agent.mcpConsentAllowAlways": "Consenti sempre",
@@ -119,6 +124,8 @@ export const messages = {
   "status.agent.creditMediaChannel":
     "Il risultato appare nel canale {channel} e ogni membro di questo server che legge il canale può vederlo.",
   "status.agent.creditsHoldBalance": "Usa {credits} crediti e il saldo è di {balance} crediti.",
+  "status.agent.creditsHoldPaidOnly":
+    "Usa {credits} crediti e il saldo è di {balance} crediti. I crediti gratuiti ({free}) non valgono per {model}.",
   "status.agent.creditsHoldAgentsOff": "Gli agenti di questo server non possono usare i crediti.",
   "status.agent.screenCapturePermissionNext":
     "Poi macOS può chiederti di consentire a OpenBot la registrazione dello schermo.",
@@ -277,6 +284,7 @@ export const messages = {
   "status.agent.teammateAnswered": "{name} ha risposto a questa domanda.",
   "status.agent.uiBlockClosedByMessage": "Chiuso da un nuovo messaggio",
   "status.agent.emailClosedByMessage": "L'email non è stata inviata. Chiuso da un nuovo messaggio.",
+  "status.agent.emailNotSent": "OpenBot non ha inviato questa email. {reason}",
   "status.agent.vaultPasswordNotSaved": "Password non salvata nel Vault: {name}",
   "status.agent.apiKeyScope.label": "Salva per",
   "status.agent.apiKeyScope.vault": "Tutti gli agenti (Vault)",
@@ -291,6 +299,9 @@ export const messages = {
   "status.agent.health.submit": "Invia",
   "status.agent.health.shared": "Dati sulla salute condivisi",
   "status.agent.health.saved": "Salvato in Salute",
+  "status.agent.health.lateDenied": "Non consentito in Salute: {entries}",
+  "status.agent.health.lateFailed": "Non salvato in Salute: {entries}",
+  "status.agent.health.lateTyped": "Ho scritto una risposta nella scheda. Chiedimela in questa chat.",
   "status.agent.nextStepContinues":
     "L'agente si è fermato prima del passaggio successivo. Continua ({current} di {limit}).",
   "status.agent.planContinues": "Il piano ha passaggi aperti. L'agente continua ({current} di {limit}).",
@@ -340,6 +351,12 @@ export const messages = {
   "status.agent.gmailSend.cancel": "Non inviare",
   "status.agent.gmailSend.sendAlways": "Invia, non chiedere più",
   "status.agent.gmailSend.automaticTitle": "Invio di questa email",
+  "status.agent.emailSend.signature": "Firma",
+  "status.agent.emailSend.noSignature": "Nessuna. Questa casella non ha una firma predefinita.",
+  "status.agent.emailSend.signatureUnread": "Nessuna. OpenBot non ha potuto leggere le firme.",
+  "status.agent.emailSend.original": "Messaggio originale",
+  "status.agent.emailSend.originalNewPeople": "Non incluso. Un destinatario non è nell’email originale.",
+  "status.agent.emailSend.originalTooLong": "Non incluso. Non c’è spazio sufficiente.",
   "status.agent.questionLateSkipped": "Ho ignorato questa domanda.",
   "status.agent.channelAssignedTo": "Assegnato a {name}.",
   "status.agent.channelContinuedWith": "{name} continua il lavoro esistente.",
