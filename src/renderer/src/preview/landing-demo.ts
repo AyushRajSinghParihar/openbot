@@ -392,6 +392,7 @@ export function createLandingDemoController(
   function streamAnswer(run: SceneRun, step: Extract<LandingSceneStep, { kind: "answer" }>, done: () => void): void {
     const id = messageId(run, "answer");
     const text = typeof step.text === "function" ? step.text(run.answers) : step.text;
+    const attachments = typeof step.attachments === "function" ? step.attachments(run.answers) : step.attachments;
     const finish = () => {
       run.settle = null;
       run.answerId = id;
@@ -404,7 +405,7 @@ export function createLandingDemoController(
         text,
         createdAt: now(),
         status: "completed",
-        ...(step.attachments ? { attachments: step.attachments } : {}),
+        ...(attachments ? { attachments } : {}),
       });
       completeMainTurn(run);
       done();

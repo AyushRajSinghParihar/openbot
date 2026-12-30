@@ -32,7 +32,7 @@ interface AudienceDemo {
   handoff: string;
   replies: [agentId: string, text: string][];
   question: { header: string; text: string; multiSelect?: boolean; options: string[]; picked: string[] };
-  result: { text: string; file: string; content: string };
+  result: { file: string; text: (picked: string[]) => string; content: (picked: string[]) => string[] };
 }
 
 const QUESTION_ID = "audience-question";
@@ -81,26 +81,26 @@ const AGENCIES: AudienceDemo = {
     picked: ["Leads"],
   },
   result: {
-    text: "Client A's report is ready for your review. I have not sent anything to the client.",
     file: "client-a-october-report.md",
-    content: [
-      "# Client A: October report",
-      "",
-      "| | Change since September |",
-      "| --- | --- |",
-      "| Leads | +8% |",
-      "| Traffic | +12% |",
-      "",
-      "## What changed",
-      "",
-      "Most of the growth came from two new articles.",
-      "",
-      "## Before you send it",
-      "",
-      "Check the numbers and the summary. Nothing was sent to the client.",
-    ].join("\n"),
+    text: () => "Client A's report is ready for your review. I have not sent anything to the client.",
+    content: ([opening]) => {
+      const sections: Record<string, string> = {
+        Leads: "Leads are up 8% since September.",
+        Traffic: "Traffic is up 12% since September. Most of the growth came from two new articles.",
+        "Next steps": "Check the numbers and the summary before you send this report to the client.",
+      };
+      const order = opening
+        ? [opening, ...Object.keys(sections).filter((name) => name !== opening)]
+        : Object.keys(sections);
+      return [
+        "# Client A: October report",
+        ...order.flatMap((name) => ["", `## ${name}`, "", sections[name] ?? "The team has no data for this part yet."]),
+      ];
+    },
   },
 };
+
+const FOLLOW_UPS = ["Kitchen, 8 days", "Office, 12 days", "Garage, 15 days"];
 
 const SMALL_BUSINESS: AudienceDemo = {
   section: "Office",
@@ -138,29 +138,28 @@ const SMALL_BUSINESS: AudienceDemo = {
     header: "Follow-ups",
     text: "Which follow-ups do you approve?",
     multiSelect: true,
-    options: ["Kitchen, 8 days", "Office, 12 days", "Garage, 15 days"],
-    picked: ["Kitchen, 8 days", "Office, 12 days", "Garage, 15 days"],
+    options: FOLLOW_UPS,
+    picked: FOLLOW_UPS,
   },
   result: {
-    text: "Your approved follow-ups are ready to send. Nothing goes out without your OK.",
     file: "follow-ups.md",
-    content: [
+    text: (picked) =>
+      FOLLOW_UPS.some((quote) => picked.includes(quote))
+        ? "Your approved follow-ups are ready to send. Nothing goes out without your OK."
+        : "The follow-ups stay as drafts. Nothing goes out without your OK.",
+    content: (picked) => [
       "# Follow-ups",
       "",
-      "| Quote | Waiting |",
+      "| Quote | Status |",
       "| --- | --- |",
-      "| Kitchen | 8 days |",
-      "| Office | 12 days |",
-      "| Garage | 15 days |",
+      ...FOLLOW_UPS.map((quote) => `| ${quote} | ${picked.includes(quote) ? "Ready to send" : "Draft"} |`),
       "",
       "## Message",
       "",
       "Hello,",
       "",
       "I am checking in on the quote we sent you. The price is still correct. Do you have any questions?",
-      "",
-      "Nothing goes out without your OK.",
-    ].join("\n"),
+    ],
   },
 };
 
@@ -203,20 +202,20 @@ const AI_CONSULTANTS: AudienceDemo = {
     picked: ["Sales manager"],
   },
   result: {
-    text: "The test is done. Here is the process, with each role and the approval step.",
     file: "client-a-quote-process.md",
-    content: [
+    text: () => "The test is done. Here is the process, with each role and the approval step.",
+    content: ([approver]) => [
       "# Client A: quote process",
       "",
       "1. **Intake.** Scout reads the request and lists what is missing.",
       "2. **Quote.** Forge prepares the offer from the client's price list.",
       "3. **Review.** Pulse checks the offer.",
-      "4. **Approval.** A person at Client A approves the offer before it goes out.",
+      `4. **Approval.** A person approves the offer before it goes out${approver ? `: ${approver}` : ""}.`,
       "",
       "## Test",
       "",
       "The sample request was complete. The offer is ready for approval.",
-    ].join("\n"),
+    ],
   },
 };
 
@@ -259,9 +258,12 @@ const CLAUDE_CHATGPT: AudienceDemo = {
     picked: ["Every day at 8:00"],
   },
   result: {
-    text: "Here is today's brief. I will prepare the next one at the time you picked.",
     file: "morning-brief.md",
-    content: [
+    text: (picked) =>
+      picked.length > 0
+        ? "Here is today's brief. I will prepare the next one at the time you picked."
+        : "Here is today's brief. Tell me when you want the next one.",
+    content: ([time]) => [
       "# Morning brief",
       "",
       "## News",
@@ -276,7 +278,11 @@ const CLAUDE_CHATGPT: AudienceDemo = {
       "",
       "1. Finish the two open tasks.",
       "2. Read the three articles.",
-    ].join("\n"),
+      "",
+      "## Next brief",
+      "",
+      time ?? "No time is set.",
+    ],
   },
 };
 
@@ -287,8 +293,8 @@ const AUDIENCE_DEMOS: Record<Exclude<AudienceSlug, "founders">, AudienceDemo> = 
   "claude-chatgpt": CLAUDE_CHATGPT,
 };
 
-function resultAttachment({ file, content }: AudienceDemo["result"]): AttachmentSummary {
-  const blob = new Blob([content], { type: "text/markdown" });
+function resultAttachment(file: string, lines: string[]): AttachmentSummary {
+  const blob = new Blob([lines.join("\n")], { type: "text/markdown" });
   return { ...landingAttachment("audience-result", file, blob.size), previewUrl: URL.createObjectURL(blob) };
 }
 
@@ -332,8 +338,8 @@ function sceneSteps(demo: AudienceDemo): LandingSceneStep[] {
     {
       at: 6_900,
       kind: "answer",
-      text: result.text,
-      attachments: [resultAttachment(result)],
+      text: (answers) => result.text(answers[QUESTION_ID] ?? []),
+      attachments: (answers) => [resultAttachment(result.file, result.content(answers[QUESTION_ID] ?? []))],
     },
   ];
 }

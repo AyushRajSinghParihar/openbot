@@ -4,7 +4,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { AudienceSlug } from "@openbot/contracts/landing-preview-messages";
 import { createOpenBotLogger } from "@openbot/logging";
-import { type Browser, chromium, type FrameLocator, type Page } from "playwright-core";
+import { type Browser, chromium, type FrameLocator, type Locator, type Page } from "playwright-core";
 import { freePort } from "./free-port";
 
 const logger = createOpenBotLogger("landing-demo-e2e");
@@ -274,23 +274,61 @@ async function checkAudienceScene(browser: Browser, origin: string, scene: Audie
   return screenshots;
 }
 
-async function checkVisitorAnswer(browser: Browser, origin: string): Promise<void> {
+interface VisitorAnswer {
+  slug: "agencies" | "small-business";
+  question: string;
+  answer: (app: FrameLocator, choices: Locator) => Promise<void>;
+  ending: string;
+  file: string;
+  fileHeading: string;
+  content: RegExp[];
+}
+
+const VISITOR_ANSWERS: readonly VisitorAnswer[] = [
+  {
+    slug: "agencies",
+    question: "What should the report open with?",
+    answer: (_app, choices) => choices.locator('input[value="Traffic"]').press("Space"),
+    ending: "Client A's report is ready for your review.",
+    file: "client-a-october-report.md",
+    fileHeading: "Client A: October report",
+    content: [/October report\s+Traffic\s/u],
+  },
+  {
+    slug: "small-business",
+    question: "Which follow-ups do you approve?",
+    answer: async (app, choices) => {
+      await choices.locator('input[value="Kitchen, 8 days"]').press("Space");
+      await app.getByRole("button", { name: "Done", exact: true }).click();
+    },
+    ending: "Your approved follow-ups are ready to send.",
+    file: "follow-ups.md",
+    fileHeading: "Follow-ups",
+    content: [/Kitchen, 8 days\s+Ready to send/u, /Office, 12 days\s+Draft/u, /Garage, 15 days\s+Draft/u],
+  },
+  {
+    slug: "small-business",
+    question: "Which follow-ups do you approve?",
+    answer: (app) => app.getByRole("button", { name: "Skip", exact: true }).click(),
+    ending: "The follow-ups stay as drafts.",
+    file: "follow-ups.md",
+    fileHeading: "Follow-ups",
+    content: [/Kitchen, 8 days\s+Draft/u, /Office, 12 days\s+Draft/u, /Garage, 15 days\s+Draft/u],
+  },
+];
+
+async function checkVisitorAnswer(browser: Browser, origin: string, visitor: VisitorAnswer): Promise<void> {
   const viewport = { width: 1440, height: 900 };
-  const { app, page, errors } = await openDemo(
-    browser,
-    origin,
-    viewport,
-    "no-preference",
-    "/for/agencies",
-    AUDIENCE_IFRAME,
-  );
-  const choices = questionChoices(app, "What should the report open with?");
-  await choices.locator('input[value="Traffic"]').press("Space", { timeout: SCENE_TIMEOUT_MS });
-  await answersSent(app).getByText("Traffic").waitFor({ timeout: SCENE_TIMEOUT_MS });
-  assert.equal(await answersSent(app).getByText("Leads").count(), 0);
-  await conversation(app).getByText("Client A's report is ready for your review.").waitFor({
-    timeout: SCENE_TIMEOUT_MS,
-  });
+  const path = `/for/${visitor.slug}`;
+  const { app, page, errors } = await openDemo(browser, origin, viewport, "no-preference", path, AUDIENCE_IFRAME);
+  const choices = questionChoices(app, visitor.question);
+  await choices.waitFor({ timeout: SCENE_TIMEOUT_MS });
+  await visitor.answer(app, choices);
+  await conversation(app).getByText(visitor.ending).waitFor({ timeout: SCENE_TIMEOUT_MS });
+  await conversation(app).getByText(visitor.file).first().click({ timeout: SCENE_TIMEOUT_MS });
+  await app.getByRole("heading", { name: visitor.fileHeading, level: 1 }).waitFor();
+  const text = await app.locator("body").innerText();
+  for (const expected of visitor.content) assert.match(text, expected, visitor.slug);
   assert.deepEqual(errors, []);
   await page.context().close();
 }
@@ -554,7 +592,7 @@ try {
         ),
       ]),
     );
-    await checkVisitorAnswer(browser, origin);
+    await Promise.all(VISITOR_ANSWERS.map((visitor) => checkVisitorAnswer(browser, origin, visitor)));
 
     const report = {
       ok: true,

@@ -65,7 +65,7 @@ export type LandingSceneStep =
       at: number;
       kind: "answer";
       text: string | ((answers: LandingPromptAnswers) => string);
-      attachments?: AttachmentSummary[];
+      attachments?: AttachmentSummary[] | ((answers: LandingPromptAnswers) => AttachmentSummary[]);
     }
   | { at: number; kind: "reactions"; reactions: { emoji: string; agentId: string }[] };
 
