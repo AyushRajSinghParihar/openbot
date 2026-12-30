@@ -151,6 +151,7 @@ function handle(message) {
       }, 20);
       return;
     case "session/new":
+      if (home !== process.env.FAKE_AGY_FREE_HOME && fs.existsSync(process.env.FAKE_AGY_SILENT)) return;
       if (!keyAuthenticated && !(token && fs.existsSync(token)))
         return write({ id: message.id, error: { code: -32000, message: "Authentication required" } });
       if (fs.existsSync(process.env.FAKE_AGY_WITHOUT_MODELS)) {
@@ -341,6 +342,7 @@ const offlineFlag = join(root, "offline");
 const fullHomes = join(root, "full-homes.json");
 const withoutModels = join(root, "without-models.json");
 const signInLog = join(root, "sign-in-log");
+const silentFlag = join(root, "silent");
 const defaultHome = join(root, "default-gemini");
 const defaultData = join(defaultHome, "antigravity-acp");
 const report: Report = { passed: false };
@@ -354,6 +356,7 @@ process.env.FAKE_AGY_FULL_HOMES = fullHomes;
 process.env.FAKE_AGY_FREE_HOME = defaultHome;
 process.env.FAKE_AGY_WITHOUT_MODELS = withoutModels;
 process.env.FAKE_AGY_SIGN_IN_LOG = signInLog;
+process.env.FAKE_AGY_SILENT = silentFlag;
 process.env.GEMINI_HOME = defaultHome;
 delete process.env.OPENBOT_ANTIGRAVITY_PATH;
 
@@ -410,8 +413,10 @@ function createRuntime(
   executable: string,
   accounts: ProviderAccountStore,
   savedKey: string | null = SAVED_KEY,
+  longStartTimeoutMs?: number,
 ): ProviderRuntime {
   return new ProviderRuntime({
+    ...(longStartTimeoutMs === undefined ? {} : { longStartTimeoutMs }),
     offProviders: BUILT_IN_PROVIDER_DRIVERS.map((driver) => driver.id).filter((id) => id !== "antigravity"),
     conversation: new ConversationRuntime(
       agents,
@@ -650,6 +655,8 @@ interface SavedSignInWithoutAnswer {
   error: string | null;
   state: string | undefined;
   tokenKept: boolean;
+  silentCheck: { state: string | undefined; failed: boolean; tokenKept: boolean };
+  afterRecheck: string | undefined;
 }
 
 interface ShortFailure {
@@ -915,20 +922,36 @@ async function refusedNewAccount(): Promise<RefusedNewAccount> {
 
 async function savedSignInWithoutAnswer(): Promise<SavedSignInWithoutAnswer> {
   const { accounts } = await geminiFolders("no-answer", { versions: [], log: "", addedAccount: false });
-  const gemini = createRuntime(await cli("1.6.2"), accounts, null);
+  const gemini = createRuntime(await cli("1.6.2"), accounts, null, 5_000);
+  const realNow = Date.now;
+  let laterMs = 0;
+  Date.now = () => realNow() + laterMs;
+  const lastAccount = () => {
+    const account = accounts.list("antigravity").at(-1);
+    return {
+      state: accountRows(gemini)?.at(-1)?.state,
+      tokenKept: account !== undefined && existsSync(join(accounts.home(account), "antigravity-acp", TOKEN_FILE)),
+    };
+  };
+  const add = async () =>
+    failureText(await Effect.runPromiseExit(gemini.signInProviderAccountOnHost("antigravity", null, openPage)));
   try {
     await runCauseEffect(gemini.ensureProvider("antigravity"));
     await writeFile(signInLog, `${SIGN_IN_LOG_START} last_step=validated outcome=success`);
-    const error = failureText(
-      await Effect.runPromiseExit(gemini.signInProviderAccountOnHost("antigravity", null, openPage)),
-    );
-    const [account] = accounts.list("antigravity");
-    return {
-      error,
-      state: accountRows(gemini)?.[1]?.state,
-      tokenKept: account !== undefined && existsSync(join(accounts.home(account), "antigravity-acp", TOKEN_FILE)),
-    };
+    const error = await add();
+    const connected = lastAccount();
+    await rm(signInLog, { force: true });
+    await writeFile(silentFlag, "");
+    const failed = (await add()) !== null;
+    const silentCheck = { ...lastAccount(), failed };
+    await rm(silentFlag, { force: true });
+    laterMs = 6 * 60_000;
+    await runCauseEffect(gemini.restartProviderWhenIdle("antigravity"));
+    await until("the later account check", async () => lastAccount().state === "connected").catch(() => undefined);
+    return { error, ...connected, silentCheck, afterRecheck: lastAccount().state };
   } finally {
+    Date.now = realNow;
+    await rm(silentFlag, { force: true });
     await rm(signInLog, { force: true });
     await rm(approve, { force: true });
     await stop(gemini);
@@ -1480,8 +1503,14 @@ try {
   report.savedSignInWithoutAnswer = await savedSignInWithoutAnswer();
   assert.deepEqual(
     report.savedSignInWithoutAnswer,
-    { error: null, state: "connected", tokenKept: true },
-    "a saved Google sign-in connects when the CLI does not answer",
+    {
+      error: null,
+      state: "connected",
+      tokenKept: true,
+      silentCheck: { state: "error", failed: true, tokenKept: true },
+      afterRecheck: "connected",
+    },
+    "a saved Google sign-in stays when the CLI does not answer",
   );
 
   report.refusedNewAccount = await refusedNewAccount();

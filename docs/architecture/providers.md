@@ -2668,14 +2668,16 @@ as does a line that OpenBot does not know. No log text reaches the user.
 `authenticate`, and holds the answer when Google does not answer `loadCodeAssist`, `fetchAvailableModels` or
 `listExperiments` (checked with 1.5.30, 1.6.1, 1.6.3 and 1.6.6, #29998). So 15 s after OpenBot reads that line, it stops
 the sign-in process and continues as after a good answer: the normal account check then decides the state.
+A new session waits for the same list. When the check of a new account gets no answer before the long start limit, also
+after a code sign-in, the account stays in the list with the error (`checkFailed`), and a later check connects it.
 
 When Google refuses a new added account (`geminiRefusedSignIn`), its row stays, signed out, with the reason
 (#30377). OpenBot empties the account's folder, so no saved sign-in is left. A later account check keeps the
 reason, also after OpenBot starts again: the accounts file keeps it (`refusedSignIn`) until the account signs
 in. The next refused new account updates that row and is not kept, so refused tries do not add more rows, and
 an agent on that row keeps its account ID. The row does not count as an added account (`hasAddedAccounts`):
-if it did, a start with no sign-in of the first account would skip its rechecks. Each other failure, and
-Cancel, removes a new account. `scripts/antigravity-accounts-e2e.ts` checks these cases.
+if it did, a start with no sign-in of the first account would skip its rechecks. Each other failure
+and Cancel remove a new account, but a check with no answer does not. `scripts/antigravity-accounts-e2e.ts` checks these cases.
 
 CLI 1.5.4 writes no `[auth-login]` line. When Google does not answer its token request, it says only
 "Sign-in timed out", 30 to 60 s after the callback. It says the same after 300 s when the browser never
