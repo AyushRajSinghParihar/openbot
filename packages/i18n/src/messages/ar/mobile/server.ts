@@ -3,13 +3,13 @@ import type { messages as source } from "../../en/mobile/server";
 
 export const messages = {
   "mobile.server.incomingMcp.relayHint": "تمر الطلبات والردود عبر OpenBot. لا يخزّنها OpenBot.",
+  "mobile.server.incomingMcp.action.apps": "استخدام التطبيقات المتصلة للوكلاء",
+  "mobile.server.incomingMcp.short.apps": "التطبيقات",
   "mobile.server.drawer.local": "محلي",
   "mobile.server.remoteDesktop.title": "التحكم في الحاسوب",
   "mobile.server.remoteDesktop.unlockPrompt": "ألغِ القفل للتحكم في الحاسوب",
   "mobile.server.remoteDesktop.connecting": "جارٍ الاتصال بالحاسوب…",
   "mobile.server.remoteDesktop.unsupported": "لا يمكن لهذا الخادم مشاركة شاشته. حدّث OpenBot على الحاسوب.",
-  "mobile.server.remoteDesktop.notReady":
-    "سطح المكتب البعيد غير مُعدّ على هذا الحاسوب. أعدّه في OpenBot على الحاسوب، من الإعدادات.",
   "mobile.server.remoteDesktop.offline": "الخادم غير متصل. أعد المحاولة عندما يصبح متصلًا.",
   "mobile.server.remoteDesktop.appUpdate": "حدّث التطبيق للتحكم في حاسوب.",
   "mobile.server.remoteDesktop.streamNotReady": "لم يرسل الحاسوب شاشته. أعد المحاولة.",
@@ -453,6 +453,14 @@ export const messages = {
   "mobile.server.threads.archiveFinished.undo": "تراجع",
   "mobile.server.threads.reopen": "استعادة",
   "mobile.server.threads.queued": "الرسائل المنتظرة في هذه السلسلة",
+  "mobile.server.threads.queuedCount": {
+    zero: "لا رسائل في الانتظار",
+    one: "رسالة واحدة في الانتظار",
+    two: "رسالتان في الانتظار",
+    few: "{count} رسائل في الانتظار",
+    many: "{count} رسالة في الانتظار",
+    other: "{count} رسالة في الانتظار",
+  },
   "mobile.server.threads.failedTitle": "فشلت السلسلة",
   "mobile.server.threads.failedBody": "لم يقدّم المزوّد سببًا. أرسل رسالة لإعادة المحاولة.",
   "mobile.server.threads.messagePlaceholder": "راسل السلسلة",
@@ -561,6 +569,22 @@ export const messages = {
     many: "{count} من {limit} عضو",
     other: "{count} من {limit} عضو",
   },
+  "mobile.server.members.licensed": "ترخيص OpenBot",
+  "mobile.server.organization.access": "هذا الخادم تابع لـ {name}. لا يمكن الانضمام إلا للأشخاص الذين لديهم ترخيص.",
+  "mobile.server.organization.emailHint":
+    "يمكن لمالك المؤسسة أو مسؤولها فقط دعوة شخص ليس لديه ترخيص، ويحصل على ترخيص غير مستخدم.",
+  "mobile.server.organization.linkHint":
+    "لا ينضم عبر الرابط إلا من لديه ترخيص بالفعل. لمنح شخص ترخيصًا، ادعه عبر البريد الإلكتروني.",
+  "mobile.server.organization.guest": "ضيف",
+  "mobile.server.organization.noLicense": "بلا ترخيص",
+  "mobile.server.members.licensedCredits": {
+    zero: "لا أرصدة شهريًا",
+    one: "رصيد واحد شهريًا",
+    two: "رصيدان شهريًا",
+    few: "{amount} أرصدة شهريًا",
+    many: "{amount} رصيدًا شهريًا",
+    other: "{amount} رصيد شهريًا",
+  },
   "mobile.server.members.loadFailedTitle": "تعذّر تحميل الأعضاء",
   "mobile.server.members.empty": "لا أعضاء.",
   "mobile.server.members.loading": "جارٍ تحميل الأعضاء…",
@@ -630,6 +654,7 @@ export const messages = {
   "mobile.server.library.fileType": "نوع الملف",
   "mobile.server.library.emptyTitle": "لا ملفات بعد",
   "mobile.server.library.emptyBody": "تظهر هنا الملفات التي ترفقها والملفات التي يصنعها الوكلاء.",
+  "mobile.server.library.leftOut": "بعض الملفات لا تظهر هنا. تعرض المكتبة حتى {limit} ملف.",
   "mobile.server.library.noMatches": "لا ملفات مطابقة",
   "mobile.server.library.showInChat": "إظهار في الدردشة",
   "mobile.server.library.share": "مشاركة",
@@ -772,7 +797,7 @@ export const messages = {
   "mobile.server.settings.turnLimitsUnsupported": "حدّث OpenBot على هذا الخادم لتغيير حد السلاسل من هنا.",
   "mobile.server.settings.agentTaskLimit": "السلاسل المتوازية لكل وكيل",
   "mobile.server.settings.agentTaskLimitDescription":
-    "عدد السلاسل التي يمكن لكل وكيل ليس له حد خاص تشغيلها في الوقت نفسه.",
+    "عدد السلاسل التي يمكن لكل وكيل ليس له حد خاص تشغيلها في الوقت نفسه. إذا تجاوزت القيمة 8، يمكن للوكيل أيضًا بدء المزيد من السلاسل بنفسه.",
   "mobile.server.settings.agentTaskLimitDefault": "افتراضي ({count})",
   "mobile.server.settings.agentLimit": "الوكلاء على هذا الخادم",
   "mobile.server.settings.agentLimitDescription": {
@@ -984,7 +1009,7 @@ export const messages = {
   "mobile.server.vault.loadFailed": "تعذّرت قراءة خزنة هذا الخادم.",
   "mobile.server.vault.statusUnavailable": "لا يملك {host} تخزينًا للأسرار، لذا لا تستطيع خزنته حفظ العناصر.",
   "mobile.server.vault.statusUnreadable":
-    "ملف الخزنة على {host} غير قابل للقراءة. أعد تعيين الخزنة في OpenBot على {host}.",
+    "لا يمكن لـ OpenBot على {host} قراءة ملف الخزنة. على {host}، افتح قفل سلسلة مفاتيح النظام، ثم أنهِ OpenBot وافتحه من جديد. لا تُعد تعيين الخزنة هناك إلا إذا لم ينجح ذلك.",
   "mobile.server.vault.description":
     "يستخدم الوكلاء على {host} هذه العناصر لتسجيل الدخول والدفع وملء النماذج. تبقى كلمات المرور وأرقام البطاقات ورموز الأمان على {host}. لا يستطيع هذا الهاتف عرضها.",
   "mobile.server.vault.logins": "بيانات تسجيل الدخول",
@@ -2200,6 +2225,8 @@ export const messages = {
   "mobile.server.planLimits.notReported": "لا توجد قراءة للاستخدام",
   "mobile.server.planLimits.readFailed": "تعذّرت قراءة الاستخدام",
   "mobile.server.planLimits.sameAccount": "الحساب نفسه مثل {name}",
+  "mobile.server.planLimits.accountsLeftOut":
+    "يمكن لأشخاص آخرين فتح هذه الدردشة، لذلك لا تظهر بعض الحسابات هنا. تعرض «حدود الخطة» فوق قائمة الوكلاء كل الحسابات التي يمكنك رؤيتها.",
   "mobile.server.planLimits.more": "+{number}",
   "mobile.server.planLimits.window.limit": "الحد",
   "mobile.server.planLimits.window.weekly": "أسبوعي",

@@ -356,7 +356,10 @@ export function sideSessionUsageObserver(
     | "web-search"
     | "voice-summary"
     | "thread-title"
-    | "meet-reply",
+    | "meet-reply"
+    | "screen-assistant"
+    | "channel-routing"
+    | "channel-summary",
   usage: AgentUsage,
   agentId: string,
   provider: ProviderSession["provider"],

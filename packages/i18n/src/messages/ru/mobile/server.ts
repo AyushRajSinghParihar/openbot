@@ -3,14 +3,14 @@ import type { messages as source } from "../../en/mobile/server";
 
 export const messages = {
   "mobile.server.incomingMcp.relayHint": "Запросы и ответы проходят через OpenBot. OpenBot их не хранит.",
+  "mobile.server.incomingMcp.action.apps": "Использовать подключённые приложения агентов",
+  "mobile.server.incomingMcp.short.apps": "Приложения",
   "mobile.server.drawer.local": "Локальный",
   "mobile.server.remoteDesktop.title": "Управление компьютером",
   "mobile.server.remoteDesktop.unlockPrompt": "Разблокируйте, чтобы управлять компьютером",
   "mobile.server.remoteDesktop.connecting": "Подключение к компьютеру…",
   "mobile.server.remoteDesktop.unsupported":
     "Этот сервер не может показать свой экран. Обновите OpenBot на компьютере.",
-  "mobile.server.remoteDesktop.notReady":
-    "Удалённый рабочий стол не настроен на этом компьютере. Настройте его в OpenBot на компьютере, в разделе «Настройки».",
   "mobile.server.remoteDesktop.offline": "Сервер не подключён. Повторите попытку, когда он будет в сети.",
   "mobile.server.remoteDesktop.appUpdate": "Обновите приложение, чтобы управлять компьютером.",
   "mobile.server.remoteDesktop.streamNotReady": "Компьютер не передал изображение экрана. Повторите попытку.",
@@ -416,6 +416,12 @@ export const messages = {
   "mobile.server.threads.archiveFinished.undo": "Отменить",
   "mobile.server.threads.reopen": "Восстановить",
   "mobile.server.threads.queued": "Сообщения, ожидающие в этой ветке",
+  "mobile.server.threads.queuedCount": {
+    one: "{count} сообщение ожидает",
+    few: "{count} сообщения ожидают",
+    many: "{count} сообщений ожидают",
+    other: "{count} сообщения ожидают",
+  },
   "mobile.server.threads.failedTitle": "Ветка завершилась с ошибкой",
   "mobile.server.threads.failedBody": "Провайдер не указал причину. Отправьте сообщение, чтобы повторить попытку.",
   "mobile.server.threads.messagePlaceholder": "Сообщение в ветку",
@@ -522,6 +528,20 @@ export const messages = {
     many: "Участников: {count} из {limit}",
     other: "Участников: {count} из {limit}",
   },
+  "mobile.server.members.licensed": "Лицензия OpenBot",
+  "mobile.server.organization.access": "Этот сервер принадлежит {name}. Присоединиться могут только люди с лицензией.",
+  "mobile.server.organization.emailHint":
+    "Пригласить человека без лицензии может только владелец или админ организации. Он получит свободную лицензию.",
+  "mobile.server.organization.linkHint":
+    "По ссылке могут присоединиться только люди, у которых уже есть лицензия. Чтобы дать человеку лицензию, пригласите его по почте.",
+  "mobile.server.organization.guest": "Гость",
+  "mobile.server.organization.noLicense": "Нет лицензии",
+  "mobile.server.members.licensedCredits": {
+    one: "{amount} кредит в месяц",
+    few: "{amount} кредита в месяц",
+    many: "{amount} кредитов в месяц",
+    other: "{amount} кредита в месяц",
+  },
   "mobile.server.members.loadFailedTitle": "Не удалось загрузить участников",
   "mobile.server.members.empty": "Пока нет участников.",
   "mobile.server.members.loading": "Участники загружаются…",
@@ -589,6 +609,7 @@ export const messages = {
   "mobile.server.library.fileType": "Тип файла",
   "mobile.server.library.emptyTitle": "Файлов пока нет",
   "mobile.server.library.emptyBody": "Здесь появятся файлы, которые вы прикрепляете, и файлы, которые создают агенты.",
+  "mobile.server.library.leftOut": "Некоторые файлы не показаны. Библиотека показывает до {limit} файлов.",
   "mobile.server.library.noMatches": "Подходящих файлов нет",
   "mobile.server.library.showInChat": "Показать в чате",
   "mobile.server.library.share": "Поделиться",
@@ -736,7 +757,7 @@ export const messages = {
     "Обновите OpenBot на этом сервере, чтобы изменить здесь его ограничение веток.",
   "mobile.server.settings.agentTaskLimit": "Параллельные ветки на агента",
   "mobile.server.settings.agentTaskLimitDescription":
-    "Сколько веток одновременно может выполнять каждый агент без собственного ограничения.",
+    "Сколько веток одновременно может выполнять каждый агент без собственного ограничения. Если значение больше 8, агент также может сам запускать больше веток.",
   "mobile.server.settings.agentTaskLimitDefault": "По умолчанию ({count})",
   "mobile.server.settings.agentLimit": "Агенты на этом сервере",
   "mobile.server.settings.agentLimitDescription": {
@@ -940,6 +961,8 @@ export const messages = {
     "«Автоматически» использует настройки прокси компьютера, на котором работает сервер. Изменение закрывает открытые вкладки профиля.",
   "mobile.server.browserProxies.shareHint":
     "Чтобы использовать свой компьютер, откройте к нему доступ в настольном приложении OpenBot.",
+  "mobile.server.vault.statusUnreadable":
+    "OpenBot на {host} не может прочитать файл Vault. На {host} разблокируйте связку ключей системы, затем выйдите из OpenBot и откройте его снова. Сбрасывайте Vault там, только если это не помогло.",
   "mobile.server.vault.importFailedTitle": "Не удалось импортировать пароли",
   "mobile.server.vault.payWithoutAsking": "Платить без вопросов",
   "mobile.server.vault.cardLimitPayment": "Лимит на платёж (USD)",
@@ -1834,6 +1857,8 @@ export const messages = {
   "mobile.server.planLimits.notReported": "Нет данных об использовании",
   "mobile.server.planLimits.readFailed": "Не удалось прочитать данные",
   "mobile.server.planLimits.sameAccount": "Тот же аккаунт, что и {name}",
+  "mobile.server.planLimits.accountsLeftOut":
+    "Этот чат могут открыть другие люди, поэтому некоторые аккаунты здесь не показаны. «Лимиты тарифа» над списком агентов показывают все аккаунты, которые вам видны.",
   "mobile.server.planLimits.more": "+{number}",
   "mobile.server.planLimits.window.limit": "Лимит",
   "mobile.server.planLimits.window.weekly": "Неделя",
