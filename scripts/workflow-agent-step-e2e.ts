@@ -121,6 +121,28 @@ const assetsGraph = (agentId: string, fileIds: readonly string[]): WorkflowGraph
   strokes: [],
 });
 
+const APPROVED = "A person clicked Approve in this workflow for";
+const approvalGraph = (agentId: string): WorkflowGraph => ({
+  nodes: [
+    { id: "plan", kind: "prompt", at: { x: 0, y: 0 }, fields: { text: "Publish the plan." } },
+    { id: "gate", kind: "approval", at: { x: 300, y: 0 }, fields: { question: "Publish it?" } },
+    { id: "check", kind: "condition", at: { x: 600, y: 0 }, fields: { rule: "Is it a plan?" } },
+    { id: "notes", kind: "prompt", at: { x: 600, y: 300 }, fields: { text: "Use short words." } },
+    { id: "agent", kind: "agent", at: { x: 900, y: 0 }, fields: { agentId, task: "Do the approved work." } },
+    { id: "mixed", kind: "agent", at: { x: 900, y: 300 }, fields: { agentId, task: "Do the mixed work." } },
+    { id: "open", kind: "agent", at: { x: 900, y: 600 }, fields: { agentId, task: "Do the other work." } },
+  ],
+  edges: [
+    { id: "plan>gate", from: "plan", to: "gate", type: "text" },
+    { id: "gate>check", from: "gate", to: "check", type: "text" },
+    { id: "check>agent", from: "check", to: "agent", type: "text", branch: "yes" },
+    { id: "notes>mixed", from: "notes", to: "mixed", type: "text" },
+    { id: "gate>mixed", from: "gate", to: "mixed", type: "text" },
+    { id: "notes>open", from: "notes", to: "open", type: "text" },
+  ],
+  strokes: [],
+});
+
 const directory = await mkdtemp(join(tmpdir(), "openbot-workflow-agent-step-"));
 let database = new OpenBotDatabase(directory);
 let service: WorkflowsHandle | null = null;
@@ -162,7 +184,7 @@ async function open() {
       generateText: (request) =>
         Effect.sync(() => {
           report.modelRequests.push({ prompt: request.prompt, images: request.images });
-          return "Seen";
+          return request.prompt.startsWith("You judge one condition") ? "yes" : "Seen";
         }),
       generateMedia: () => Effect.succeed(GENERATED_FILE),
       filePath: (attachmentId) => Effect.succeed(attachmentId === DELETED_FILE ? null : storedPath(attachmentId)),
@@ -318,6 +340,36 @@ try {
       .filter((handoff) => handoff.agentId !== "agent-viewer")
       .every((handoff) => handoff.sourcePaths.length === 0),
     report.handoffs,
+  );
+
+  const approval = await startRun(workflows, "Publish", "agent-approved", approvalGraph("agent-approved"));
+  const asked = await runUntil(workflows, approval.runId, (detail) =>
+    detail.steps.some((step) => step.nodeId === "gate" && step.status === "approval"),
+  );
+  const sentFor = (task: string) => report.handoffs.find((handoff) => handoff.text.includes(task))?.text;
+  check("no step after an approval starts before the person decides", !sentFor("Do the approved work."), asked);
+  const gate = asked.steps.find((step) => step.nodeId === "gate");
+  assert.ok(gate);
+  await runCauseEffect(workflows.decide({ stepId: gate.id, approved: true }));
+  await runUntil(workflows, approval.runId, (detail) =>
+    ["agent", "mixed", "open"].every((id) => detail.steps.some((step) => step.nodeId === id)),
+  );
+  const approvedText = sentFor("Do the approved work.") ?? "";
+  check(
+    "an agent step after an approval learns that a person approved its input, before the input",
+    approvedText.includes(`${APPROVED} the input of this step.`) &&
+      approvedText.indexOf(APPROVED) < approvedText.indexOf("--- input ---"),
+    approvedText,
+  );
+  check(
+    "an agent step with one approved input learns which input a person approved",
+    sentFor("Do the mixed work.")?.includes(`${APPROVED} Input 2.`) === true,
+    sentFor("Do the mixed work."),
+  );
+  check(
+    "an agent step with no approval before it gets no approval note",
+    sentFor("Do the other work.")?.includes(APPROVED) === false,
+    sentFor("Do the other work."),
   );
 
   const threaded = await startRun(

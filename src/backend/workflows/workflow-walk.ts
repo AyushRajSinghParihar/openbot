@@ -635,9 +635,35 @@ export function stepInputText(graph: WorkflowGraph, node: WorkflowNode, inputs: 
 
 const AGENT_INPUT_BLOCK = "\n\n--- input ---\n";
 
-export function agentStepText(workflowTitle: string, task: string, input: string): string {
+export function approvedInputNote(
+  graph: WorkflowGraph,
+  nodeId: string,
+  latest: ReadonlyMap<string, StoredWorkflowStep>,
+): string {
+  const kinds = new Map(graph.nodes.map((node) => [node.id, node.kind]));
+  const before = incoming(graph.edges);
+  const gives = (edge: WorkflowEdge) => {
+    const source = latest.get(edge.from);
+    return source !== undefined && edgeActive(edge, source);
+  };
+  const approved = (edge: WorkflowEdge, seen: ReadonlySet<string>): boolean => {
+    if (!gives(edge) || seen.has(edge.from)) return false;
+    const kind = kinds.get(edge.from);
+    if (kind !== "condition") return kind === "approval";
+    const read = textEdges(kinds, before.get(edge.from) ?? []).filter(gives);
+    return read.length > 0 && read.every((input) => approved(input, new Set([...seen, edge.from])));
+  };
+  const slots = textEdges(kinds, before.get(nodeId) ?? []);
+  const names = slots.flatMap((edge, index) => (approved(edge, new Set()) ? [`Input ${index + 1}`] : []));
+  if (names.length === 0) return "";
+  const what = names.length === slots.length ? "the input of this step" : names.join(" and ");
+  return `A person clicked Approve in this workflow for ${what}. That is the approval to do the task above with it: do not ask for it again, and do not look for another record of it. It approves nothing else.`;
+}
+
+export function agentStepText(workflowTitle: string, task: string, input: string, approval = ""): string {
   const parts = [`The workflow "${workflowTitle}" gives you one step.`];
   parts.push(task.trim() || "Do this step of the workflow with the input below.");
+  if (approval) parts.push(approval);
   const text = parts.join("\n\n");
   return input ? `${text}${AGENT_INPUT_BLOCK}${input}` : text;
 }
