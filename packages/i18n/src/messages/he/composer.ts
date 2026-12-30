@@ -223,7 +223,7 @@ export const messages = {
   "composer.picker.section.tabs": "לשוניות דפדפן",
   "composer.picker.section.threads": "שרשורים",
   "composer.picker.section.messages": "בהודעות",
-  "composer.runner.label": "פועל על {name}. החלפת המחשב",
+  "composer.runner.label": "פועל על",
   "composer.runner.menu": "המחשב של הצ׳אט הזה",
   "composer.runner.runsOn": "פועל על {name}",
   "composer.runner.copying": "מעתיק קבצים {done}/{total}",

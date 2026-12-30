@@ -235,7 +235,7 @@ export const messages = {
   "composer.picker.section.tabs": "Tarayıcı sekmeleri",
   "composer.picker.section.threads": "Mesaj dizileri",
   "composer.picker.section.messages": "Mesajlarda",
-  "composer.runner.label": "{name} üzerinde çalışıyor. Bilgisayarı değiştir",
+  "composer.runner.label": "Çalıştığı yer",
   "composer.runner.menu": "Bu sohbetin bilgisayarı",
   "composer.runner.runsOn": "{name} üzerinde çalışır",
   "composer.runner.copying": "Dosyalar kopyalanıyor {done}/{total}",

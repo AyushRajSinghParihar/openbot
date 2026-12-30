@@ -216,7 +216,7 @@ export const messages = {
   "composer.picker.section.tabs": "瀏覽器分頁",
   "composer.picker.section.threads": "討論串",
   "composer.picker.section.messages": "訊息中",
-  "composer.runner.label": "在 {name} 上執行。更換電腦",
+  "composer.runner.label": "執行於",
   "composer.runner.menu": "此聊天使用的電腦",
   "composer.runner.runsOn": "在 {name} 上執行",
   "composer.runner.copying": "正在複製檔案 {done}/{total}",

@@ -218,7 +218,7 @@ export const messages = {
   "composer.picker.section.tabs": "แท็บเบราว์เซอร์",
   "composer.picker.section.threads": "เธรด",
   "composer.picker.section.messages": "ในข้อความ",
-  "composer.runner.label": "ทำงานบน {name} เปลี่ยนคอมพิวเตอร์",
+  "composer.runner.label": "ทำงานบน",
   "composer.runner.menu": "คอมพิวเตอร์สำหรับแชตนี้",
   "composer.runner.runsOn": "ทำงานบน {name}",
   "composer.runner.copying": "กำลังคัดลอกไฟล์ {done}/{total}",

@@ -242,7 +242,7 @@ export const messages = {
   "composer.picker.section.tabs": "Onglets du navigateur",
   "composer.picker.section.threads": "Fils",
   "composer.picker.section.messages": "Dans les messages",
-  "composer.runner.label": "S’exécute sur {name}. Changer d’ordinateur",
+  "composer.runner.label": "S’exécute sur",
   "composer.runner.menu": "Ordinateur de cette discussion",
   "composer.runner.runsOn": "S’exécute sur {name}",
   "composer.runner.copying": "Copie des fichiers {done}/{total}",

@@ -245,7 +245,7 @@ export const messages = {
   "composer.picker.section.tabs": "Browser-Tabs",
   "composer.picker.section.threads": "Threads",
   "composer.picker.section.messages": "In Nachrichten",
-  "composer.runner.label": "Läuft auf {name}. Computer ändern",
+  "composer.runner.label": "Läuft auf",
   "composer.runner.menu": "Computer für diesen Chat",
   "composer.runner.runsOn": "Läuft auf {name}",
   "composer.runner.copying": "Dateien kopieren {done}/{total}",

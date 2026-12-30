@@ -278,54 +278,7 @@
   gap: 6px;
 }
 
-.composer-runner {
-  display: flex;
-  min-width: 28px;
-  max-width: 180px;
-  height: 28px;
-  flex: 0 1 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 0;
-  border-radius: var(--openbot-radius-pill);
-  padding: 0 6px;
-  background: transparent;
-  color: var(--openbot-text-muted);
-  font-size: var(--openbot-text-xs);
-}
-
-.composer-runner:hover,
-.composer-runner[data-expanded] {
-  background: var(--openbot-hover);
-  color: var(--openbot-text-primary);
-}
-
-.composer-runner[data-remote] {
-  padding-inline: 8px 10px;
-}
-
-.composer-runner[data-problem] {
-  color: var(--openbot-warning);
-}
-
-.composer-runner svg {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-}
-
-.composer-runner-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 @container composer (width < 520px) {
-  .composer-runner-name {
-    display: none;
-  }
-
   .composer:has(.voice-recording-status, .voice-model-progress, .composer-upload-cancel) .composer-attach-button {
     display: none;
   }

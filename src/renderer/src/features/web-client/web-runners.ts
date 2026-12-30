@@ -5,7 +5,7 @@ import {
   RUNNER_CHOICES_ROUTES,
 } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import type { TeamApiRequest } from "@openbot/team-client/team-api-requests";
-import type { ChatRunnerCalls } from "../conversation/ChatRunnerPicker";
+import type { ChatRunnerCalls } from "../conversation/chat-runner";
 
 export function webRunnerCalls(request: () => TeamApiRequest): ChatRunnerCalls {
   const listeners = new Set<() => void>();

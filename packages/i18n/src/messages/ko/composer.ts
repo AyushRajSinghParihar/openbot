@@ -225,7 +225,7 @@ export const messages = {
   "composer.picker.section.tabs": "브라우저 탭",
   "composer.picker.section.threads": "스레드",
   "composer.picker.section.messages": "메시지에서",
-  "composer.runner.label": "{name}에서 실행 중. 컴퓨터 변경",
+  "composer.runner.label": "실행 위치",
   "composer.runner.menu": "이 채팅의 컴퓨터",
   "composer.runner.runsOn": "{name}에서 실행",
   "composer.runner.copying": "파일 복사 중 {done}/{total}",

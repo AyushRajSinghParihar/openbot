@@ -19,7 +19,6 @@ import {
   customProviderOfModel,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   DEFAULT_PROVIDER_ACCOUNT_ID,
-  LOCAL_SERVER_ID,
   localVoiceModelBytes,
   type QueueSnapshot,
   queueHoldWorker,
@@ -65,7 +64,6 @@ import {
 import { type OpenWaitItem, OpenWaits } from "@openbot/ui/features/conversation/OpenWaits";
 import { SpeakingBar } from "@openbot/ui/features/conversation/SpeakingBar";
 import { localizeTeammateAnswer, teammateTurnIds } from "@openbot/ui/features/conversation/teammate-reply-labels";
-import { DRAFT_THREAD_ID } from "@openbot/ui/features/conversation/threads/thread-types";
 import { ComposerVoiceControls } from "@openbot/ui/features/conversation/VoiceRecordingMorph";
 import { useText } from "@openbot/ui/text";
 import { usesTouchLayout } from "@openbot/ui/utils";
@@ -89,12 +87,10 @@ import { screenAskForChat } from "../screen-ask/screen-ask-preference";
 import { marketplacePluginsForServer } from "../settings/marketplace-plugin-source";
 import { speechReading } from "../speech/speech-playback";
 import { stopSpokenReply } from "../speech/speech-replies";
-import { ChatRunnerPicker, mayChooseRunner } from "./ChatRunnerPicker";
 import { copyComposerSelection, pasteComposerCopy } from "./composer-clipboard";
 import { createComposerResize } from "./composer-resize";
 import { useConversationController } from "./conversation-controller-context";
 import { composerDraftKey } from "./conversation-keys";
-import { conversationRuntime } from "./conversation-runtime";
 import { useConversationViewScope } from "./conversation-scope";
 import { appsToConnect, conversationMacAppsUnavailable } from "./marketplace-app-state";
 import { suggestionForLatestTurn } from "./prompt-suggestions";
@@ -241,18 +237,6 @@ export function ConversationComposer() {
       : props.agent?.name
         ? t("composer.placeholder.message", { name: props.agent.name })
         : t("composer.placeholder.messageAgent");
-  const runnerChat = createMemo(() => {
-    const { runners } = conversationRuntime(props);
-    const { agent, threads } = props;
-    if (channel || !runners || !agent || threads?.header.activeId === DRAFT_THREAD_ID) return undefined;
-    if (!mayChooseRunner(props.server)) return undefined;
-    return {
-      calls: runners,
-      serverId: props.server?.id ?? LOCAL_SERVER_ID,
-      agent: { id: agent.id, name: agent.name },
-      taskId: null,
-    };
-  });
   const [skillPickerRequest, setSkillPickerRequest] = createSignal(0);
   const pickSkill = () => (channel ? undefined : () => setSkillPickerRequest((current) => current + 1));
   const teachTask = () => (channel || !canTeachBrowserTask() ? undefined : () => void openBrowserTeach());
@@ -1238,16 +1222,6 @@ export function ConversationComposer() {
               newChat={newChatMenuItem()}
             />
             <div class="composer-primary-actions">
-              <Show when={runnerChat()}>
-                {(chat) => (
-                  <ChatRunnerPicker
-                    calls={chat().calls}
-                    serverId={chat().serverId}
-                    agent={chat().agent}
-                    taskId={chat().taskId}
-                  />
-                )}
-              </Show>
               <Show when={contextUsageView(context())}>
                 {(usage) => (
                   <ContextUsageMeter newChat={newChat()} compact={props.onCompactAgentContext} usage={usage()} />

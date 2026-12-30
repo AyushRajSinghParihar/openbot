@@ -7,9 +7,9 @@ import {
   type ServerSummary,
 } from "@openbot/contracts/ipc";
 import { toast } from "@openbot/ui";
-import { RunnerPicker } from "@openbot/ui/features/conversation/RunnerPicker";
+import type { RunnerChoiceView } from "@openbot/ui/components/RunnerChoice";
 import { useText } from "@openbot/ui/text";
-import { createEffect, createMemo, createSignal, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, untrack } from "solid-js";
 
 const REMOTE_STATE_POLL_MS = 5_000;
 const POLLS_PER_LIST = 6;
@@ -21,23 +21,31 @@ export function mayChooseRunner(server: Pick<ServerSummary, "kind" | "role"> | u
   return server === undefined || server.kind === "local" || server.role === "owner";
 }
 
-export function ChatRunnerPicker(props: {
+interface RunnerChat {
   calls: ChatRunnerCalls;
   serverId: string;
-  agent: { id: string; name: string };
+  agentId: string;
+  agentName: string;
   taskId: string | null;
-}) {
+}
+
+const sameChat = (previous: RunnerChat | undefined, next: RunnerChat | undefined) =>
+  previous?.calls === next?.calls &&
+  previous?.serverId === next?.serverId &&
+  previous?.agentId === next?.agentId &&
+  previous?.taskId === next?.taskId;
+
+export function createChatRunner(input: () => RunnerChat | undefined): () => RunnerChoiceView | undefined {
   const { t, errorMessage } = useText();
   const [state, setState] = createSignal<ChatRunner | null>(null);
   const [runners, setRunners] = createSignal<readonly RunnerSummary[]>([]);
-  const calls = createMemo(() => props.calls);
-  const serverId = createMemo(() => props.serverId);
-  const agentId = createMemo(() => props.agent.id);
-  const taskId = createMemo(() => props.taskId);
+  const chat = createMemo(input, { equals: sameChat });
   let refresh = (): void => undefined;
-  const chat = () => ({ calls: calls(), serverId: serverId(), agentId: agentId(), taskId: taskId() });
 
-  createEffect(chat, ({ calls, serverId, agentId, taskId }) => {
+  createEffect(chat, (shown) => {
+    setState(null);
+    if (!shown) return;
+    const { calls, serverId, agentId, taskId } = shown;
     let current = true;
     let listTimer: number | undefined;
     let polls = 0;
@@ -61,7 +69,6 @@ export function ChatRunnerPicker(props: {
       read();
       list();
     };
-    setState(null);
     refresh();
     const stop = calls.onChanged(() => {
       if (serverId === LOCAL_SERVER_ID) read();
@@ -91,9 +98,11 @@ export function ChatRunnerPicker(props: {
 
   function choose(target: "chat" | "agent", runnerId: string | null): void {
     const asked = chat();
-    asked.calls.choose({ agentId: asked.agentId, taskId: asked.taskId, target, runnerId }, asked.serverId).then(
+    if (!asked) return;
+    const { calls, serverId, agentId, taskId } = asked;
+    calls.choose({ agentId, taskId, target, runnerId }, serverId).then(
       (next) => {
-        if (asked.agentId === agentId() && asked.taskId === taskId()) setState(next);
+        if (sameChat(asked, chat())) setState(next);
       },
       (error: unknown) => {
         toast.error(errorMessage(error, t("composer.runner.changeFailed")));
@@ -101,26 +110,18 @@ export function ChatRunnerPicker(props: {
     );
   }
 
-  const shown = () => {
+  return createMemo(() => {
+    const agentName = input()?.agentName;
     const current = state();
-    return current && (current.runnerId !== null || runners().some((runner) => runner.enabled)) ? current : null;
-  };
-
-  return (
-    <Show when={shown()}>
-      {(current) => (
-        <RunnerPicker
-          agentName={props.agent.name}
-          state={current()}
-          runners={runners()}
-          onOpen={() => refresh()}
-          onChoose={(runnerId) => {
-            const follows = runnerId === (current().agentRunnerId ?? HOME_COMPUTER);
-            choose("chat", follows ? null : runnerId);
-          }}
-          onMakeDefault={() => choose("agent", current().runnerId)}
-        />
-      )}
-    </Show>
-  );
+    if (agentName === undefined || !current) return undefined;
+    if (current.runnerId === null && !runners().some((runner) => runner.enabled)) return undefined;
+    return {
+      agentName,
+      state: current,
+      runners: runners(),
+      onOpen: () => refresh(),
+      onChoose: (runnerId) => choose("chat", runnerId === (current.agentRunnerId ?? HOME_COMPUTER) ? null : runnerId),
+      onMakeDefault: () => choose("agent", current.runnerId),
+    };
+  });
 }

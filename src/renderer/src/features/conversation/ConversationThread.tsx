@@ -20,7 +20,6 @@ import { deviceQuoteShortcut, deviceSendShortcut } from "../../send-shortcut-pre
 import { remoteAgentError } from "../agents/agent-error-text";
 import { useRemoteChatContent } from "../servers/remote-chat-content";
 import { createAnsweredPrompt } from "./answered-prompt";
-import { ChatRunnerPicker, mayChooseRunner } from "./ChatRunnerPicker";
 import { useThreadVisualReplyCard } from "./ChatVisualReply";
 import { ConversationBrowserLocation } from "./ConversationBrowserLocation";
 import { ConversationBrowserTakeover } from "./ConversationBrowserTakeover";
@@ -105,7 +104,6 @@ export function ConversationThread() {
   } = useConversationViewScope();
   const remoteChatContent = useRemoteChatContent();
   const backdropAction = useMessageBackdropAction(conversationRuntime(props));
-  const runnerCalls = () => (mayChooseRunner(props.server) ? conversationRuntime(props).runners : undefined);
   const threadBackgroundWorkSince = (taskId: string | undefined) =>
     taskId === undefined ? undefined : props.backgroundWorkSince?.(taskId);
   const { t, errorMessage } = useText();
@@ -431,22 +429,6 @@ export function ConversationThread() {
                 current().threads.onRespondApproval("decline", failureToast("prompt.approval.answerFailed"));
               return nearPaymentCard(approval, accept, decline) ?? cardPaymentCard(approval, accept, decline);
             }}
-            modelPicker={
-              <Show when={runnerCalls()}>
-                {(calls) => (
-                  <Show when={current().threads.open?.id}>
-                    {(taskId) => (
-                      <ChatRunnerPicker
-                        calls={calls()}
-                        serverId={props.server?.id ?? LOCAL_SERVER_ID}
-                        agent={current().agent}
-                        taskId={taskId()}
-                      />
-                    )}
-                  </Show>
-                )}
-              </Show>
-            }
             context={contextUsageView(current().threads.contextState)}
             onCompactContext={current().threads.onCompactContext}
             waitsForAnswer={questionShown() || props.browserTakeover !== undefined}

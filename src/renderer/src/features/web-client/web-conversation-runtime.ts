@@ -111,7 +111,7 @@ import { currentText } from "@openbot/ui/text";
 import { Effect } from "effect";
 import { onCleanup } from "solid-js";
 import type { SkillCatalogCalls } from "../../skills-port";
-import type { ChatRunnerCalls } from "../conversation/ChatRunnerPicker";
+import type { ChatRunnerCalls } from "../conversation/chat-runner";
 import type { AgentEmailSendCalls, ConversationRuntime } from "../conversation/conversation-runtime";
 import { webEventRoutinesApi } from "../conversation/routine-webhooks-api";
 import type { FilesPort } from "../files/files-port";

@@ -223,7 +223,7 @@ export const messages = {
   "composer.picker.section.tabs": "علامات تبويب المتصفح",
   "composer.picker.section.threads": "السلاسل",
   "composer.picker.section.messages": "في الرسائل",
-  "composer.runner.label": "يعمل على {name}. تغيير الكمبيوتر",
+  "composer.runner.label": "يعمل على",
   "composer.runner.menu": "كمبيوتر هذه الدردشة",
   "composer.runner.runsOn": "يعمل على {name}",
   "composer.runner.copying": "نسخ الملفات {done}/{total}",

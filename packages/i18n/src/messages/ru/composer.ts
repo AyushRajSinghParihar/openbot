@@ -233,7 +233,7 @@ export const messages = {
   "composer.picker.section.tabs": "Вкладки браузера",
   "composer.picker.section.threads": "Ветки",
   "composer.picker.section.messages": "В сообщениях",
-  "composer.runner.label": "Работает на {name}. Сменить компьютер",
+  "composer.runner.label": "Работает на",
   "composer.runner.menu": "Компьютер для этого чата",
   "composer.runner.runsOn": "Работает на {name}",
   "composer.runner.copying": "Копирование файлов {done}/{total}",

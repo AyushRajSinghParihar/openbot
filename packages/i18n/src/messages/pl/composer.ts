@@ -236,7 +236,7 @@ export const messages = {
   "composer.picker.section.tabs": "Karty przeglądarki",
   "composer.picker.section.threads": "Wątki",
   "composer.picker.section.messages": "W wiadomościach",
-  "composer.runner.label": "Działa na: {name}. Zmień komputer",
+  "composer.runner.label": "Działa na",
   "composer.runner.menu": "Komputer dla tego czatu",
   "composer.runner.runsOn": "Działa na: {name}",
   "composer.runner.copying": "Kopiowanie plików {done}/{total}",

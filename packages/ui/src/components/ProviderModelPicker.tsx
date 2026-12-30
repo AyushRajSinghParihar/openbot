@@ -76,6 +76,7 @@ import {
   REASONING_LABEL,
   splitServiceName,
 } from "./provider-model-options";
+import { RunnerChoice, type RunnerChoiceView, RunnerTriggerMark } from "./RunnerChoice";
 import { SwapLabel, type SwapMotion } from "./SwapLabel";
 
 export interface ProviderModelScope {
@@ -122,6 +123,7 @@ interface ProviderModelPickerProps {
     | undefined;
   confirmsSelection?: boolean | undefined;
   scope?: ProviderModelScope | undefined;
+  runner?: RunnerChoiceView | undefined;
   onChange: (
     model: AgentModelId,
     provider: AgentProviderId,
@@ -158,6 +160,7 @@ const PICKER_ROW_HEIGHT = 30;
 const PICKER_GROUP_HEIGHT = 32;
 const PICKER_SPEED_HEIGHT = 36;
 const PICKER_SCOPE_HEIGHT = 36;
+const PICKER_RUNNER_HEIGHT = 36;
 const PICKER_RAIL_FRAME_HEIGHT = 14;
 const PICKER_RAIL_ICON_HEIGHT = 40;
 const PICKER_MIN_HEIGHT = 226;
@@ -624,7 +627,11 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
     const speedHeight = props.onFastModeChange && selectedModel()?.fastServiceTier ? PICKER_SPEED_HEIGHT : 0;
     const icons = keys.length + (props.onManageProviders ? 1 : 0);
     return Math.max(
-      PICKER_FRAME_HEIGHT + speedHeight + (props.scope ? PICKER_SCOPE_HEIGHT : 0) + Math.max(0, ...lists),
+      PICKER_FRAME_HEIGHT +
+        speedHeight +
+        (props.scope ? PICKER_SCOPE_HEIGHT : 0) +
+        (props.runner ? PICKER_RUNNER_HEIGHT : 0) +
+        Math.max(0, ...lists),
       PICKER_RAIL_FRAME_HEIGHT + icons * PICKER_RAIL_ICON_HEIGHT,
     );
   };
@@ -754,6 +761,17 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
   const effortRowName = () => t(props.compact ? "provider.picker.thinking" : "provider.picker.effort");
   const triggerPool = () =>
     props.foreignProvider === undefined && railPool(props.provider) !== null && currentAccount() === null;
+  const remoteRunner = createMemo(() => {
+    const state = props.runner?.state;
+    return state && state.runnerId !== null ? state : undefined;
+  });
+  const runnerSummary = () => {
+    const state = remoteRunner();
+    if (!state) return null;
+    return state.problem === null
+      ? t("composer.runner.runsOn", { name: state.runnerName ?? t("composer.runner.removed") })
+      : text.sourceText(state.problem);
+  };
   const triggerSummary = () =>
     [
       triggerModelName(),
@@ -761,6 +779,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
       triggerSpeedName(),
       triggerAccount(),
       triggerPool() ? t("provider.account.poolChip") : null,
+      runnerSummary(),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -885,6 +904,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                 {t("provider.account.poolChip")}
               </span>
             </Show>
+            <Show when={remoteRunner()}>{(state) => <RunnerTriggerMark state={state()} />}</Show>
           </span>
           <ChevronDownIcon />
         </Popover.Trigger>
@@ -1498,6 +1518,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                         </div>
                       )}
                     </Show>
+                    <Show when={props.runner}>{(runner) => <RunnerChoice view={runner()} />}</Show>
                     <Show when={ownsSelection() && selectedModel()?.fastServiceTier && props.onFastModeChange}>
                       <div class="provider-model-effort">
                         <span>{t("provider.picker.speed")}</span>

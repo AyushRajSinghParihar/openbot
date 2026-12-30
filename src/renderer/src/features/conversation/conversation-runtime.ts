@@ -25,7 +25,7 @@ import type { BrowserProfileCalls } from "../browser/browser-profiles-port";
 import type { FilesPort } from "../files/files-port";
 import type { VaultCalls } from "../vault/vault-port";
 import type { AgentFoldersApi, AgentInstructionsApi } from "./agent-folders-port";
-import type { ChatRunnerCalls } from "./ChatRunnerPicker";
+import type { ChatRunnerCalls } from "./chat-runner";
 import type { SharedTableCalls } from "./conversation-port";
 import type { ConversationProps } from "./conversation-types";
 import type { AgentMemoriesApi } from "./memories-port";

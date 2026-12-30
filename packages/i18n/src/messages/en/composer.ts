@@ -228,7 +228,7 @@ export const messages = defineMessages("composer", {
   "composer.picker.section.tabs": "Browser tabs",
   "composer.picker.section.threads": "Threads",
   "composer.picker.section.messages": "In messages",
-  "composer.runner.label": "Runs on {name}. Change the computer",
+  "composer.runner.label": "Runs on",
   "composer.runner.menu": "Computer for this chat",
   "composer.runner.runsOn": "Runs on {name}",
   "composer.runner.copying": "Copying files {done}/{total}",

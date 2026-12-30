@@ -237,7 +237,7 @@ export const messages = {
   "composer.picker.section.tabs": "Browsertabbladen",
   "composer.picker.section.threads": "Threads",
   "composer.picker.section.messages": "In berichten",
-  "composer.runner.label": "Draait op {name}. Andere computer kiezen",
+  "composer.runner.label": "Draait op",
   "composer.runner.menu": "Computer voor deze chat",
   "composer.runner.runsOn": "Draait op {name}",
   "composer.runner.copying": "Bestanden kopiëren {done}/{total}",
