@@ -1,10 +1,10 @@
 {
-  "version": "0.95.0",
+  "version": "0.97.0",
   "highlights": [
-    "Update your joined server to 0.95.0 to use the new server features and fixes.",
-    "Set the model and effort of all your agents on one page in Server settings > Agent defaults.",
-    "Set up OpenBot on a new computer in a short chat, with your AI plan or a free model.",
-    "OpenBot no longer closes soon after each start when a Codex or Claude chat has a very large turn.",
-    "Hosted servers no longer restart again and again when agents leave large temporary files."
+    "Update your joined server to 0.97.0, and check that any duplicated \"Ask first\" agent still uses \"Ask first\" under Permissions.",
+    "Switch between multiple OpenBot accounts in the desktop app, and write to an offline joined server while OpenBot holds your messages until it returns.",
+    "Connect Outlook.com, Hotmail, Live, and Microsoft 365 mailboxes in Email, and organize Dashboard cards into tabs with action buttons.",
+    "Make surveys and multiplayer games with room codes in App Studio, and point at any part of an app to change it.",
+    "The desktop app installs updates automatically while you are away and plugged in, starts faster, and uses less CPU and memory."
   ]
 }

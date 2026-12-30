@@ -50,6 +50,8 @@ export const messages = {
     "Dans OpenBot, ouvrez {marketplace}, puis {apps}, puis {name}, et sélectionnez {connect}.",
   "sitePage.connect.notOpened":
     "Lancez OpenBot, puis réessayez. Si OpenBot n’est pas sur cet ordinateur, téléchargez-le et connectez {name} depuis l’app.",
+  "sitePage.connect.notOpenedCopy":
+    "Si OpenBot est ouvert, choisissez Copier le lien, puis collez le lien dans la fenêtre {name} d’OpenBot. Si OpenBot n’est pas sur cet ordinateur, téléchargez-le et connectez {name} depuis l’app.",
   "sitePage.mcpReturn.sending": "Envoi de la connexion à OpenBot…",
   "sitePage.mcpReturn.sent": "Votre onglet OpenBot termine la connexion. Vous pouvez fermer cet onglet.",
   "sitePage.mcpReturn.pasteTitle": "Terminez la connexion dans OpenBot",
@@ -153,7 +155,7 @@ export const messages = {
     "Repérez le symbole du cadeau. Vos crédits de bienvenue doivent couvrir la totalité de la demande. Vous ne pouvez ni les cumuler avec des crédits achetés ni les transférer vers un serveur.",
   "sitePage.credits.license": "Packs et licences",
   "sitePage.credits.licenseBody":
-    "Ouvrez Crédits dans l’application pour acheter un pack pour vous ou pour un serveur. Chaque mois, Starter inclut {starter} crédits. Team en inclut {team} pour {people} personnes, puis {extra} par personne supplémentaire. Les crédits de licence inutilisés expirent chaque mois.",
+    "Ouvrez Crédits dans l’application pour acheter un pack pour vous ou pour un serveur. Chaque mois, chaque personne avec une licence reçoit {amount} crédits. Les crédits de licence inutilisés expirent chaque mois.",
   "sitePage.credits.googleAppsBody":
     "Avec la connexion Google via OpenBot, Gmail, Google Agenda et Google Drive se partagent {free} appels gratuits par serveur et par mois. Ensuite, 1 crédit couvre {perCredit} appels. Dans Gmail, chaque recherche de conversations ou demande de la liste des brouillons compte pour {search} appels.",
   "sitePage.credits.unavailable": "Les tarifs des modèles sont temporairement indisponibles.",

@@ -1,8 +1,9 @@
-import { DEFAULT_VOICE_MODEL_ID, isMeetModelId, type MeetModelId } from "@openbot/contracts/ipc";
+import { DEFAULT_MEET_MODEL_ID, isMeetModelId, type MeetModelId } from "@openbot/contracts/ipc";
 import { sourceText, sourceTextValues } from "@openbot/i18n/source";
 
 interface MeetMessage {
   id: string;
+  createdAt?: string | undefined;
   itemType?: string | undefined;
   replyToMessageId?: string | null | undefined;
 }
@@ -15,6 +16,7 @@ export interface MeetTranscript<Line> {
   id?: string | undefined;
   guest?: string | undefined;
   ids: string[];
+  lastMessageAt?: string | undefined;
   lines: Line[];
   phase: "joining" | "live" | "leaving" | "ended" | "failed" | "partial";
   partial: boolean;
@@ -122,7 +124,37 @@ export function meetLine(itemType: string | undefined, text: string, guest: stri
 }
 
 export function isMeetFailureReason(text: string | undefined) {
-  return text === sourceText("error.backend.browserLowMemory") || text === sourceText("error.backend.browserNoMemory");
+  return (
+    text === sourceText("error.backend.browserLowMemory") ||
+    text === sourceText("error.backend.browserLowMemoryComputer") ||
+    text === sourceText("error.backend.browserNoMemory") ||
+    text === sourceText("error.backend.browserNoMemoryComputer")
+  );
+}
+
+function isJoinStep(text: string) {
+  return (
+    text === sourceText("status.agent.meetStepCamera") ||
+    text === sourceText("status.agent.meetStepOpen") ||
+    !!sourceTextValues(text, "status.agent.meetStepName") ||
+    !!sourceTextValues(text, "status.agent.meetStepRequest") ||
+    !!sourceTextValues(text, "status.agent.meetStepAdmit")
+  );
+}
+
+function failureNotice(
+  { phase, progress, notice }: Pick<MeetTranscript<unknown>, "phase" | "progress" | "notice">,
+  text: string,
+) {
+  if (text !== sourceText("status.agent.meetFailed")) return text;
+  if (isMeetFailureReason(notice)) return notice;
+  if (phase !== "joining") return text;
+  if (!progress) return sourceText("status.agent.meetNotStarted");
+  if (!isJoinStep(progress)) return text;
+  const guest = sourceTextValues(progress, "status.agent.meetStepAdmit")?.guest;
+  return guest
+    ? sourceText("status.agent.meetStoppedWaiting", { guest })
+    : sourceText("status.agent.meetStoppedAt", { detail: progress });
 }
 
 function meetEvent(message: MeetMessage, body: string) {
@@ -133,7 +165,7 @@ function meetEvent(message: MeetMessage, body: string) {
   const modelId = sourceTextValues(body, "status.agent.meetModel")?.modelId;
   if (isMeetModelId(modelId)) return { kind: "model" as const, modelId, fallback: false };
   if (body === sourceText("status.agent.meetModelFallback"))
-    return { kind: "model" as const, modelId: DEFAULT_VOICE_MODEL_ID, fallback: true };
+    return { kind: "model" as const, modelId: DEFAULT_MEET_MODEL_ID, fallback: true };
   const taskId = sourceTextValues(body, "status.agent.meetThread")?.id;
   if (taskId?.startsWith("openbot-thread-") && meetId.test(taskId.slice("openbot-thread-".length)))
     return { kind: "thread" as const, taskId };
@@ -165,14 +197,7 @@ function meetEvent(message: MeetMessage, body: string) {
   )
     return "responding";
   if (body === sourceText("status.agent.meetListening")) return "live";
-  if (
-    body === sourceText("status.agent.meetStepCamera") ||
-    body === sourceText("status.agent.meetStepOpen") ||
-    sourceTextValues(body, "status.agent.meetStepName") ||
-    sourceTextValues(body, "status.agent.meetStepRequest") ||
-    sourceTextValues(body, "status.agent.meetStepAdmit")
-  )
-    return "progress";
+  if (isJoinStep(body)) return "progress";
   if (
     body === sourceText("status.agent.meetDeclined") ||
     body === sourceText("status.agent.meetFailed") ||
@@ -221,6 +246,7 @@ export function appendMeetMessage<Line extends MeetMessage>(
     guest: joining ? event.guest : undefined,
   };
   call.ids.push(message.id);
+  call.lastMessageAt = message.createdAt ?? call.lastMessageAt;
   if (typeof event === "object" && event.kind !== "joining") {
     if (event.kind === "thread") call.taskId = event.taskId;
     else if (event.kind === "model") {
@@ -245,10 +271,10 @@ export function appendMeetMessage<Line extends MeetMessage>(
     call.progress = text;
     if (call.partial && !call.lines.length) call.phase = "joining";
   } else {
-    const explained = text === sourceText("status.agent.meetFailed") && isMeetFailureReason(call.notice);
+    if (event === "failed") call.notice = failureNotice(call, text);
+    else call.notice = joining || event === "leaving" ? text : undefined;
     call.phase = typeof event === "object" ? "joining" : event;
     call.progress = undefined;
-    if (!explained) call.notice = joining || event === "failed" || event === "leaving" ? text : undefined;
   }
   return call;
 }
