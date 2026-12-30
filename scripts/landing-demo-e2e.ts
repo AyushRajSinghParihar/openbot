@@ -39,6 +39,7 @@ const SCENE_ENDINGS: Record<string, string> = {
 const TYPED_MESSAGE = "Watch the replies about pricing too.";
 const TYPED_REPLY = "Good call. I will watch the reactions to this and tell you if anything changes before Friday.";
 const SCENE_TIMEOUT_MS = 40_000;
+const AUTO_ANSWER_MS = 3_000;
 const AUDIENCE_IFRAME = 'iframe[title="The OpenBot app"]';
 
 const DEMO_ANSWER = "This is a demo. Download OpenBot to try it with your own work.";
@@ -277,7 +278,7 @@ async function checkAudienceScene(browser: Browser, origin: string, scene: Audie
 interface VisitorAnswer {
   slug: "agencies" | "small-business";
   question: string;
-  answer: (app: FrameLocator, choices: Locator) => Promise<void>;
+  answer: (app: FrameLocator, choices: Locator, page: Page) => Promise<void>;
   ending: string;
   file: string;
   fileHeading: string;
@@ -297,8 +298,9 @@ const VISITOR_ANSWERS: readonly VisitorAnswer[] = [
   {
     slug: "small-business",
     question: "Which follow-ups do you approve?",
-    answer: async (app, choices) => {
+    answer: async (app, choices, page) => {
       await choices.locator('input[value="Kitchen, 8 days"]').press("Space");
+      await page.waitForTimeout(AUTO_ANSWER_MS + 1_000);
       await app.getByRole("button", { name: "Done", exact: true }).click();
     },
     ending: "Your approved follow-ups are ready to send.",
@@ -309,7 +311,7 @@ const VISITOR_ANSWERS: readonly VisitorAnswer[] = [
   {
     slug: "small-business",
     question: "Which follow-ups do you approve?",
-    answer: (app) => app.getByRole("button", { name: "Skip", exact: true }).click(),
+    answer: (app) => app.getByRole("button", { name: "Skip", exact: true }).press("Enter"),
     ending: "The follow-ups stay as drafts.",
     file: "follow-ups.md",
     fileHeading: "Follow-ups",
@@ -323,7 +325,7 @@ async function checkVisitorAnswer(browser: Browser, origin: string, visitor: Vis
   const { app, page, errors } = await openDemo(browser, origin, viewport, "no-preference", path, AUDIENCE_IFRAME);
   const choices = questionChoices(app, visitor.question);
   await choices.waitFor({ timeout: SCENE_TIMEOUT_MS });
-  await visitor.answer(app, choices);
+  await visitor.answer(app, choices, page);
   await conversation(app).getByText(visitor.ending).waitFor({ timeout: SCENE_TIMEOUT_MS });
   await conversation(app).getByText(visitor.file).first().click({ timeout: SCENE_TIMEOUT_MS });
   await app.getByRole("heading", { name: visitor.fileHeading, level: 1 }).waitFor();

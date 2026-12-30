@@ -42,7 +42,7 @@ interface SceneRun {
   backgroundTurns: Map<string, string>;
   exchangeId: string | null;
   subagentStarts: Map<string, string>;
-  prompt: { requestId: string; resume: (answers: LandingPromptAnswers) => void } | null;
+  prompt: { requestId: string; resume: (answers: LandingPromptAnswers) => void; visitorAnswering: boolean } | null;
   answers: LandingPromptAnswers;
   answerId: string | null;
   instant: boolean;
@@ -376,7 +376,7 @@ export function createLandingDemoController(
       resolve(step.autoAnswers);
       return;
     }
-    run.prompt = { requestId, resume: resolve };
+    run.prompt = { requestId, resume: resolve, visitorAnswering: false };
     run.settle = () => resolve(step.autoAnswers);
     mock.emitAgentEvent({
       type: "prompt",
@@ -386,7 +386,13 @@ export function createLandingDemoController(
       turnId: run.turnId,
       questions: step.questions,
     });
-    schedule(run, () => resolve(step.autoAnswers), step.autoAnswerAfter);
+    schedule(
+      run,
+      () => {
+        if (!run.prompt?.visitorAnswering) resolve(step.autoAnswers);
+      },
+      step.autoAnswerAfter,
+    );
   }
 
   function streamAnswer(run: SceneRun, step: Extract<LandingSceneStep, { kind: "answer" }>, done: () => void): void {
@@ -789,6 +795,10 @@ export function createLandingDemoController(
     const prompt = activeRun?.prompt;
     if (prompt && prompt.requestId === String(input.requestId)) prompt.resume(input.answers);
   });
+  const waitForVisitor = () => {
+    if (activeRun?.prompt) activeRun.prompt.visitorAnswering = true;
+  };
+  window.addEventListener("input", waitForVisitor);
 
   return {
     activate: () => {
@@ -808,6 +818,7 @@ export function createLandingDemoController(
       unsubscribeDirect();
       unsubscribeSent();
       unsubscribePrompt();
+      window.removeEventListener("input", waitForVisitor);
       cancelActiveRun();
       cancelActiveDirectRun();
     },
