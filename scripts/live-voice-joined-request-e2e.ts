@@ -78,7 +78,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     asks: [WEATHER],
     weather: [final(LONG_TRELLO), note(LISBON)],
     last: LONG_TRELLO,
-    spoken: [`Long answer: ${JSON.stringify(LONG_TRELLO)}`, LISBON],
+    spoken: [`Long answer: ${JSON.stringify(LONG_TRELLO)} End by saying that the full answer is in the chat.`, LISBON],
   },
   "gpt-two-requests": {
     voice: "gpt",

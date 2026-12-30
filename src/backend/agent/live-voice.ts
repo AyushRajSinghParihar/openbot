@@ -827,9 +827,8 @@ export class LiveVoice {
           if (writtenAt < updates.since) continue;
           const isNew = showsNarration(message.text, updates.texts);
           if (answersEarly) this.#sayEarlyAnswer(session, updates, message.text);
-          if (!answersEarly && !isNew) continue;
+          if (answersEarly || !isNew) continue;
           const isReply = this.#repliesToJoined(session, turnId, writtenAt);
-          if (answersEarly) continue;
           const text = speechTextFromMarkdown(this.#hooks.redact(message.text));
           if (session.queueNotice && session.queueNotice !== "spoken") this.#updateQueueNotice(session);
           if (!text) continue;

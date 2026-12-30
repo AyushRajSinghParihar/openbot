@@ -694,8 +694,8 @@ code, a picture or HTML, because an update leaves these out.
 A request that the user says while the agent works joins the running turn, so the reply can come before
 the last answer of the turn. In a turn that another message joined, the host also sends an answer that
 the agent wrote after the request before it wrote more, and does not send it again as the last answer
-(#26920). The first text that the agent writes after the request joined is the reply to it, so a later progress
-update does not replace it while the voice speaks.
+(#26920). The first progress update after the request joined can be the reply to it, so a later update or
+the last answer does not replace it while the voice speaks.
 
 Each member has at most one session; a new start ends the earlier one of that member, and the local
 user's session stays. The host sends the `live-voice` event (transcript parts and the end) only to the
