@@ -33,7 +33,7 @@ import {
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { createScrollFades } from "../../components/createScrollFades";
-import { QuestionPromptBubble } from "../../components/QuestionPromptBubble";
+import { enteredAnswers, QuestionPromptBubble } from "../../components/QuestionPromptBubble";
 import { TypingDots } from "../../components/TypingDots";
 import type { AgentMessage, ComposerAgent } from "../../data";
 import { useText } from "../../text";
@@ -306,6 +306,8 @@ export function AgentDockChat(props: {
   const respond = (current: AgentApproval, decision: "accept" | "decline") =>
     props.answers ? props.answers.approval(current, decision) : Promise.resolve(false);
   let sentAnswers: { requestId: AgentDockPrompt["requestId"]; answers: Record<string, string[]> } | undefined;
+  const refusedAnswers = (current: AgentDockPrompt) =>
+    sentAnswers?.requestId === current.requestId ? enteredAnswers(current.questions, sentAnswers.answers) : undefined;
   const answerPrompt = (current: AgentDockPrompt, answers: Record<string, string[]>) => {
     sentAnswers = { requestId: current.requestId, answers };
     return props.answers ? props.answers.prompt(current, answers) : Promise.resolve(false);
@@ -665,9 +667,8 @@ export function AgentDockChat(props: {
                       <div class="agent-dock-card">
                         <QuestionPromptBubble
                           questions={current().questions}
-                          initialPicks={
-                            sentAnswers?.requestId === current().requestId ? sentAnswers.answers : undefined
-                          }
+                          initialPicks={refusedAnswers(current())?.picks}
+                          drafts={refusedAnswers(current())?.drafts}
                           ignoresEarlyClicks
                           onSubmit={(answers) => answerPrompt(current(), answers)}
                           onOpenLink={(url) => props.onOpenLink?.(url)}

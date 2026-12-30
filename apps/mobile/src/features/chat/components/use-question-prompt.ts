@@ -174,8 +174,14 @@ export function useQuestionPrompt(
             return false;
           }
           if (error instanceof RefusedActionError) {
-            update({ refusal: error.message });
-            returnTypedAnswers(answers);
+            const typed = question?.multiSelect && typedAnswers.current.get(typedAnswerKey(scope, question.id));
+            if (!question || !typed) {
+              update({ refusal: error.message });
+              return false;
+            }
+            const { [question.id]: refused = [], ...others } = answers;
+            update({ refusal: error.message, answers: others });
+            returnTypedAnswers({ [question.id]: refused });
           } else update({ failedAnswers: answers });
           return false;
         },

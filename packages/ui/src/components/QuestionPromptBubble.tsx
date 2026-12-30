@@ -111,7 +111,7 @@ function acceptsComposerAnswer(question: AgentPromptQuestion): boolean {
   return !question.isSecret && question.id !== MCP_ELICITATION_DECISION_QUESTION_ID;
 }
 
-function enteredAnswers(questions: readonly AgentPromptQuestion[], answers: Record<string, string[]>) {
+export function enteredAnswers(questions: readonly AgentPromptQuestion[], answers: Record<string, string[]>) {
   const picks: Record<string, string[]> = {};
   const drafts: Record<string, string> = {};
   for (const question of questions) {
