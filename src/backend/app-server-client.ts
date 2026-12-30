@@ -1736,6 +1736,17 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
       clock.commands.messageAccepted();
       if (steer.input) this.#scheduleCommandWake(clock);
     }
+    this.#reportUnreadSteer(steer);
+  }
+
+  #acceptedSteers(): SteerInFlight[] {
+    return [...this.#steers].flatMap(([turnKey, steers]) => {
+      const turnEnd = this.#interruptedTurns.has(turnKey) ? "stopped" : "unread";
+      return steers.filter((steer) => steer.accepted).map((steer) => ({ ...steer, turnEnd }));
+    });
+  }
+
+  #reportUnreadSteer(steer: SteerInFlight): void {
     if (steer.turnEnd === "running") return;
     const params = { threadId: steer.threadId, turnId: steer.turnId };
     this.emit(
@@ -2829,6 +2840,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
 
   #fail(error: Error, child: StreamedProcess): void {
     if (this.#process !== child) return;
+    const unreadSteers = this.#stopping ? [] : this.#acceptedSteers();
     this.#cancelToolRequests();
     this.#process = null;
     this.#resendOpenTurns();
@@ -2846,7 +2858,9 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
         discard: true,
       }),
     );
-    if (!this.#stopping) this.emit("exit", error);
+    if (this.#stopping) return;
+    for (const steer of unreadSteers) this.#reportUnreadSteer(steer);
+    this.emit("exit", error);
   }
 }
 

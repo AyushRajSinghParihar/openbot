@@ -819,6 +819,7 @@ export interface TurnHooks {
   taskOpen(taskId: string): boolean;
   deliveryThreadId(deliveryId: string): string | null;
   dropClosedTeammateQuestion(deliveryId: string): boolean;
+  forgetRequeuedProviderExit(deliveryId: string): void;
   taskBackgroundLost(taskId: string): void;
   taskReportsLostWork(taskId: string): boolean;
   taskReporting(taskId: string): boolean;
@@ -8535,7 +8536,10 @@ export class TurnLifecycle {
         deliveryIds.filter((deliveryId) => this.#mailbox.getDelivery(deliveryId)?.delivery.status === "queued"),
       );
       if (restored.size === 0) return;
-      for (const deliveryId of restored) this.#hooks.dropClosedTeammateQuestion(deliveryId);
+      for (const deliveryId of restored) {
+        this.#hooks.forgetRequeuedProviderExit(deliveryId);
+        this.#hooks.dropClosedTeammateQuestion(deliveryId);
+      }
       const snapshot = this.#conversation.ensureSnapshot(agentId, this.#conversation.publicThreadId(agentId, threadId));
       for (let index = snapshot.messages.length - 1; index >= 0; index -= 1)
         if (restored.has(snapshot.messages[index]?.id ?? "")) snapshot.messages.splice(index, 1);

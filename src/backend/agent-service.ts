@@ -3761,6 +3761,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         taskOpen: (taskId) => this.#tasks.threadId(taskId) !== null,
         deliveryThreadId: (deliveryId) => this.#deliveryThreadId(deliveryId),
         dropClosedTeammateQuestion: (deliveryId) => this.#teammateQuestions.dropIfClosed(deliveryId),
+        forgetRequeuedProviderExit: (deliveryId) => this.#boot.forgetRequeuedProviderExit(deliveryId),
         taskBackgroundLost: (taskId) =>
           Effect.runFork(
             this.#tasks.releaseAfterLostWork(taskId).pipe(Effect.forkIn(this.#scope, { startImmediately: true })),
@@ -12178,7 +12179,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   steerQueuedMessage(input: SteerQueuedMessageInput): Effect.Effect<void, AgentLifecycleFailed> {
-    return this.#queue.steer(input).pipe(toLifecycleFailed("steerQueuedMessage"));
+    return this.#queue.steer(input).pipe(
+      Effect.tap(() =>
+        Effect.sync(() => {
+          const threadId = this.#deliveryThreadId(input.deliveryId) ?? this.#store.get(input.agentId)?.threadId;
+          if (threadId && this.#mailbox.getDelivery(input.deliveryId)?.delivery.sender.kind === "user")
+            this.#attention.releaseTakeoversForUserMessage(input.agentId, threadId, input.expectedTurnId);
+        }),
+      ),
+      toLifecycleFailed("steerQueuedMessage"),
+    );
   }
 
   #meetCommandError() {
