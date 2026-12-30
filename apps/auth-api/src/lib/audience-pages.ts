@@ -246,7 +246,6 @@ export const AUDIENCE_TEXT = {
     sentTo: "Sent to",
     again: "Use a different email",
   },
-  footer: { label: "Legal and contact" },
   demo: { title: "The OpenBot app", loading: "Loading the app", skip: "Skip the demo" },
 } as const;
 

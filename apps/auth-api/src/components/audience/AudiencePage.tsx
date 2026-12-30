@@ -12,12 +12,12 @@ import { createLandingReveal } from "../landing/createLandingReveal";
 import { LandingAppPreview } from "../landing/LandingAppPreview";
 import { LandingBeam } from "../landing/LandingBeam";
 import { LandingFace } from "../landing/LandingFace";
+import { LandingFooter } from "../landing/LandingFooter";
 import { LandingIcon } from "../landing/LandingIcon";
 import { SiteHeader } from "../landing/SiteHeader";
 import { AudienceClosing } from "./AudienceClosing";
 import { AudienceControl } from "./AudienceControl";
 import { type AudienceDownload, AudienceDownloadButton } from "./AudienceDownload";
-import { AudienceFooter } from "./AudienceFooter";
 import { AudienceNextSteps } from "./AudienceNextSteps";
 import { AudiencePhoneForm } from "./AudiencePhoneForm";
 import { AUDIENCE_PHONE_ID } from "./AudiencePhoneLink";
@@ -89,7 +89,7 @@ export function AudiencePage(props: { page: AudiencePageContent }) {
           {(started) => <AudienceNextSteps download={started()} onBack={() => show(undefined)} />}
         </Show>
       </main>
-      <AudienceFooter />
+      <LandingFooter />
     </div>
   );
 }
