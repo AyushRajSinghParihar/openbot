@@ -1,5 +1,5 @@
 import { AppLogo, PlatformLogo, ProviderLogo, type ProviderLogoVariant } from "@openbot/brand";
-import { createSignal, createUniqueId, For, Match, onCleanup, onSettled, Show, Switch } from "solid-js";
+import { createUniqueId, For, Match, onSettled, Show, Switch } from "solid-js";
 import { AUDIENCE_TEXT } from "../../lib/audience-pages";
 import { GRACE } from "../../lib/landing-content";
 import { EXTERNAL_LINK_REL, OPENBOT_DOWNLOAD_PAGE_LINKS } from "../../lib/landing-links";
@@ -10,24 +10,7 @@ import "./AudienceNextSteps.css";
 
 const PLAN_PROVIDERS = ["claude", "codex", "antigravity", "grok"] as const satisfies readonly ProviderLogoVariant[];
 
-const COPIED_MS = 2_000;
-
-type CopyState = "idle" | "copied" | "failed";
-
-async function copyText(text: string, element: HTMLElement): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const selection = window.getSelection();
-    selection?.selectAllChildren(element);
-    const copied = document.execCommand("copy");
-    if (copied) selection?.removeAllRanges();
-    return copied;
-  }
-}
-
-export function AudienceNextSteps(props: { prompt: string; download: AudienceDownload; onBack: () => void }) {
+export function AudienceNextSteps(props: { download: AudienceDownload; onBack: () => void }) {
   const headingId = createUniqueId();
   const text = AUDIENCE_TEXT.next;
   let heading: HTMLHeadingElement | undefined;
@@ -86,8 +69,22 @@ export function AudienceNextSteps(props: { prompt: string; download: AudienceDow
           </div>
         </li>
         <li class="audience-next-step" data-step="message">
-          <StepTitle number={3} text={text.steps[2]} />
-          <FirstMessage prompt={props.prompt} />
+          <div class="audience-next-picture" aria-hidden="true">
+            <div class="audience-next-chat">
+              <AudienceAvatar agent={GRACE} followPointer />
+              <div class="audience-next-composer">
+                <span class="audience-next-caret" />
+                {text.picture.message}
+                <span class="audience-next-send">
+                  <LandingIcon name="arrow-right" />
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="audience-next-copy">
+            <StepTitle number={3} text={text.steps[2]} />
+            <p>{text.messageNote}</p>
+          </div>
         </li>
       </ol>
 
@@ -105,48 +102,6 @@ function StepTitle(props: { number: number; text: string }) {
       <span class="audience-next-number">{props.number}</span>
       {props.text}
     </h2>
-  );
-}
-
-function FirstMessage(props: { prompt: string }) {
-  const text = AUDIENCE_TEXT.next;
-  const [state, setState] = createSignal<CopyState>("idle");
-  let message: HTMLParagraphElement | undefined;
-  let reset: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(reset));
-
-  async function copy(): Promise<void> {
-    if (!message) return;
-    clearTimeout(reset);
-    const copied = await copyText(props.prompt, message);
-    setState(copied ? "copied" : "failed");
-    if (copied) reset = setTimeout(() => setState("idle"), COPIED_MS);
-  }
-
-  return (
-    <div class="audience-next-chat">
-      <div class="audience-next-face" aria-hidden="true">
-        <AudienceAvatar agent={GRACE} size="message" followPointer />
-      </div>
-      <div class="audience-next-message">
-        <h3>{text.promptLabel}</h3>
-        <p ref={message} class="audience-next-prompt">
-          {props.prompt}
-        </p>
-        <div class="audience-next-actions">
-          <p class="audience-next-feedback" role="status" data-state={state()}>
-            {state() === "copied" ? text.copied : state() === "failed" ? text.copyFailed : ""}
-          </p>
-          <button type="button" class="audience-next-copy-button" data-state={state()} onClick={copy}>
-            <span class="audience-next-copy-icons" aria-hidden="true">
-              <LandingIcon name="copy" />
-              <LandingIcon name="check" />
-            </span>
-            {state() === "copied" ? text.copied : text.copy}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 

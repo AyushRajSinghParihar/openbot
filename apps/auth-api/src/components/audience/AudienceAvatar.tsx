@@ -8,7 +8,7 @@ const AgentAvatar = lazy(() =>
 
 export function AudienceAvatar(props: {
   agent: LandingTeammate;
-  size?: "small" | "medium" | "large" | "hero" | "message";
+  size?: "small" | "medium" | "large" | "hero";
   followPointer?: boolean;
 }) {
   const [mounted, setMounted] = createSignal(false);

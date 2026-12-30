@@ -5,7 +5,12 @@ import { AUDIENCE_TEXT, type AudienceExample, type AudiencePageContent } from ".
 import { audiencePath } from "../../lib/audience-paths";
 import { DOWNLOAD_PLATFORM_ORDER } from "../../lib/download-platforms";
 import { GITHUB_STAR_COUNT } from "../../lib/github-stars";
-import { LANDING_MULTIPLAYER_INVITED, LANDING_MULTIPLAYER_PEOPLE, LANDING_TEAM } from "../../lib/landing-content";
+import {
+  GRACE,
+  LANDING_MULTIPLAYER_INVITED,
+  LANDING_MULTIPLAYER_PEOPLE,
+  LANDING_TEAM,
+} from "../../lib/landing-content";
 import { EXTERNAL_LINK_REL, OPENBOT_LINKS } from "../../lib/landing-links";
 import { isMobileDevice } from "../../lib/mobile-apps";
 import { createLandingReveal } from "../landing/createLandingReveal";
@@ -64,9 +69,7 @@ export function AudiencePage(props: { page: AudiencePageContent }) {
       <SiteHeader page={headerPage()} />
       <main>
         <Show when={download()} fallback={<AudienceContent page={props.page} last={last()} onDownload={show} />}>
-          {(started) => (
-            <AudienceNextSteps prompt={props.page.starterPrompt} download={started()} onBack={() => show(undefined)} />
-          )}
+          {(started) => <AudienceNextSteps download={started()} onBack={() => show(undefined)} />}
         </Show>
       </main>
       <AudienceFooter />
@@ -207,6 +210,12 @@ function AudienceSteps() {
         </li>
         <li>
           <p class="audience-step-text">{text.items[2]}</p>
+          <span class="audience-team" aria-hidden="true">
+            <AudienceAvatar agent={GRACE} followPointer />
+          </span>
+        </li>
+        <li>
+          <p class="audience-step-text">{text.items[3]}</p>
           <AudienceTeam />
         </li>
       </ol>

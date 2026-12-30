@@ -29,11 +29,6 @@
   --audience-face-size: 96px;
 }
 
-:where(.audience-face[data-size="message"]) {
-  --audience-face-size: 104px;
-  --audience-face-lift: 0;
-}
-
 .audience-face-art {
   width: 100%;
   height: 100%;

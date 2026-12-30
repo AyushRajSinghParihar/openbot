@@ -30,7 +30,7 @@ import { STORY_AGENT_STATUS, STORY_PRESENCE } from "./fixtures";
 import type { MockChannelSeed } from "./mock-channels";
 import type { MockOpenBotOptions } from "./mock-openbot";
 
-const LANDING_PREVIEW_EMAIL = "norbertbodziony@gmail.com";
+const LANDING_PREVIEW_EMAIL = "you@example.com";
 const MINUTE_MS = 60_000;
 
 export const LANDING_LEAD_AGENT_ID = "atlas";
@@ -426,7 +426,7 @@ function landingUsage(nowMs: number): AccountUsage {
   };
 }
 
-export function landingUpdateStatus(at: (minutesAgo: number) => string): UpdateStatus {
+function landingUpdateStatus(at: (minutesAgo: number) => string): UpdateStatus {
   return {
     phase: "idle",
     currentVersion: "0.49.0",
@@ -440,15 +440,13 @@ export function landingUpdateStatus(at: (minutesAgo: number) => string): UpdateS
 
 type LandingRoutines = Required<Pick<MockOpenBotOptions, "routines" | "routineRuns">>;
 
-export function landingRoutine(
-  at: (minutesAgo: number) => string,
-  timezone: string,
-  agentId: string,
-  id: string,
-  fields: Pick<Routine, "name" | "instruction" | "active"> & { schedule: RoutineSchedule; nextRunInMinutes: number },
-): Routine {
+function landingRoutines(at: (minutesAgo: number) => string, timezone: string): LandingRoutines {
   const createdAt = at(14 * 24 * 60);
-  return {
+  const routine = (
+    agentId: string,
+    id: string,
+    fields: Pick<Routine, "name" | "instruction" | "active"> & { schedule: RoutineSchedule; nextRunInMinutes: number },
+  ): Routine => ({
     id,
     agentId,
     name: fields.name,
@@ -465,12 +463,7 @@ export function landingRoutine(
     },
     createdAt,
     updatedAt: createdAt,
-  };
-}
-
-function landingRoutines(at: (minutesAgo: number) => string, timezone: string): LandingRoutines {
-  const routine = (agentId: string, id: string, fields: Parameters<typeof landingRoutine>[4]) =>
-    landingRoutine(at, timezone, agentId, id, fields);
+  });
   const run = (target: Routine, id: string, minutesAgo: number, durationMinutes: number): RoutineRun => ({
     id,
     routineId: target.id,
@@ -616,18 +609,6 @@ export function landingConversationReads(
   );
 }
 
-export const LANDING_HOST_UPDATE: NonNullable<MockOpenBotOptions["hostUpdate"]> = {
-  phase: "idle",
-  currentVersion: "0.49.0",
-  availableVersion: null,
-  progress: null,
-  errorCode: null,
-  remoteUpdates: "allowed",
-  autoDownload: true,
-  autoInstall: false,
-  restart: null,
-};
-
 export function createLandingPreviewOptions(now: Date): MockOpenBotOptions {
   const nowMs = now.getTime();
   const at = (minutesAgo: number) => new Date(nowMs - minutesAgo * MINUTE_MS).toISOString();
@@ -671,7 +652,17 @@ export function createLandingPreviewOptions(now: Date): MockOpenBotOptions {
     browserTabs: [],
     browserControlState: { sessions: [] },
     remoteDesktopSessions: [],
-    hostUpdate: LANDING_HOST_UPDATE,
+    hostUpdate: {
+      phase: "idle",
+      currentVersion: "0.49.0",
+      availableVersion: null,
+      progress: null,
+      errorCode: null,
+      remoteUpdates: "allowed",
+      autoDownload: true,
+      autoInstall: false,
+      restart: null,
+    },
     ...landingRoutines(at, Intl.DateTimeFormat().resolvedOptions().timeZone),
   };
 }

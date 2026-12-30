@@ -41,79 +41,88 @@ const TYPED_REPLY = "Good call. I will watch the reactions to this and tell you 
 const SCENE_TIMEOUT_MS = 40_000;
 const AUDIENCE_IFRAME = 'iframe[title="The OpenBot app"]';
 
+const DEMO_ANSWER = "This is a demo. Download OpenBot to try it with your own work.";
+const PRIVATE_TEXT = /norbert|alice|maya/iu;
+
 interface AudienceCase {
-  slug: AudienceSlug;
-  lead: string;
-  others: readonly string[];
-  model: string;
-  prompt: string;
+  slug: Exclude<AudienceSlug, "founders">;
+  roles: Record<(typeof AGENTS)[number], string>;
+  request: string;
+  question: string;
+  picked: readonly string[];
+  notPicked: readonly string[];
   ending: string;
-  request: "review" | "email" | null;
-  typed: string;
-  typedReply: string;
+  file: string;
+  fileHeading: string;
+  messages: Record<"Scout" | "Forge" | "Pulse", string>;
 }
 
 const AUDIENCE_CASES: readonly AudienceCase[] = [
   {
     slug: "agencies",
-    lead: "Ada",
-    others: ["Grace", "Linus"],
-    model: "Claude Opus 5.6",
-    prompt: "Prepare Monday’s client report from these numbers.",
-    ending: "Here is the draft. Grace checked it against your numbers.",
-    request: "review",
-    typed: "Add a line about the newsletter.",
-    typedReply: "I changed the draft in client-report.md. It is still waiting for your review.",
+    roles: { Atlas: "Account lead", Scout: "Research", Forge: "Reports", Pulse: "Content" },
+    request: "Prepare Client A's October report with the team.",
+    question: "What should the report open with?",
+    picked: ["Leads"],
+    notPicked: ["Traffic", "Next steps"],
+    ending: "Client A's report is ready for your review. I have not sent anything to the client.",
+    file: "client-a-october-report.md",
+    fileHeading: "Client A: October report",
+    messages: {
+      Scout: "I found 6 sources for Client B's article.",
+      Forge: "The October numbers for Client A are in one table.",
+      Pulse: "Client B's article draft is ready.",
+    },
   },
   {
     slug: "small-business",
-    lead: "Ada",
-    others: ["Linus", "Grace"],
-    model: "Claude Opus 5.6",
-    prompt: "Prepare the quote and an email. Do not send it without my approval.",
-    ending: "The quote is ready. It uses the prices from your list.",
-    request: "email",
-    typed: "Change the paint to white.",
-    typedReply: "I will change the quote and show it to you again. I send nothing without your approval.",
-  },
-  {
-    slug: "founders",
-    lead: "Grace",
-    others: ["Linus", "Ada"],
-    model: "Claude Opus 5.6",
-    prompt: "Find out why and draft a reply.",
-    ending: "Here is the reply. I have not sent it.",
-    request: null,
-    typed: "Make the reply shorter.",
-    typedReply: "I will change the draft. You send the reply when you are happy with it.",
+    roles: { Atlas: "Office manager", Scout: "Inbox", Forge: "Quotes", Pulse: "Invoices" },
+    request: "Which quotes are still waiting for an answer?",
+    question: "Which follow-ups do you approve?",
+    picked: ["Kitchen, 8 days", "Office, 12 days", "Garage, 15 days"],
+    notPicked: [],
+    ending: "Your approved follow-ups are ready to send. Nothing goes out without your OK.",
+    file: "follow-ups.md",
+    fileHeading: "Follow-ups",
+    messages: {
+      Scout: "4 emails need you today. 19 can wait.",
+      Forge: "The kitchen quote is ready to check.",
+      Pulse: "3 invoice reminders are ready to review.",
+    },
   },
   {
     slug: "ai-consultants",
-    lead: "Linus",
-    others: ["Ada", "Grace"],
-    model: "GPT-6.3 Astra",
-    prompt: "I switched you from Claude to ChatGPT.",
-    ending: "Both wait for a person to approve them.",
-    request: null,
-    typed: "Also check the garden chairs.",
-    typedReply: "I will use this for the order desk. A person still approves every message.",
+    roles: { Atlas: "Process lead", Scout: "Intake", Forge: "Quotes", Pulse: "Review" },
+    request: "Test Client A's quote process with a sample request.",
+    question: "Who should approve offers at Client A?",
+    picked: ["Sales manager"],
+    notPicked: ["Owner", "Office manager"],
+    ending: "The test is done. Here is the process, with each role and the approval step.",
+    file: "client-a-quote-process.md",
+    fileHeading: "Client A: quote process",
+    messages: {
+      Scout: "I read each new request and list what is missing.",
+      Forge: "I prepare the offer from the client's price list.",
+      Pulse: "I check the offer and ask a person to approve it.",
+    },
   },
   {
     slug: "claude-chatgpt",
-    lead: "Grace",
-    others: ["Ada", "Linus"],
-    model: "GPT-6.3 Astra",
-    prompt: "Turn it into a routine and run it once.",
-    ending: "The routine runs every weekday at 8:00 AM.",
-    request: null,
-    typed: "Put the open questions first.",
-    typedReply: "I will use this in the next morning brief.",
+    roles: { Atlas: "Team lead", Scout: "Research", Forge: "Files", Pulse: "Writing" },
+    request: "I type the same prompt every morning: news, my notes, a short plan. Can the team do it?",
+    question: "When should I prepare this?",
+    picked: ["Every day at 8:00"],
+    notPicked: ["Every day at 7:00", "Weekdays at 9:00"],
+    ending: "Here is today's brief. I will prepare the next one at the time you picked.",
+    file: "morning-brief.md",
+    fileHeading: "Morning brief",
+    messages: {
+      Scout: "I found three articles worth your time.",
+      Forge: "Your notes from yesterday are in one document.",
+      Pulse: "The first draft is ready.",
+    },
   },
 ];
-const APPROVE_OPTION = 'input[value="Approve the report"]:enabled';
-const APPROVED_REPLY = "Approved. The final version is in client-report.md, ready for you to send.";
-const SKIPPED_REPLY = "The draft in client-report.md is unchanged.";
-const SENT_REPLY = "The email is on its way to your customer.";
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -191,106 +200,126 @@ async function checkRoster(app: FrameLocator): Promise<string[]> {
   return names;
 }
 
-const visitorRequest = (app: FrameLocator, scene: AudienceCase) =>
-  scene.request === "review"
-    ? app.locator(APPROVE_OPTION)
-    : app.getByRole("button", { name: "Send email", exact: true });
+const conversation = (app: FrameLocator) => app.getByLabel("Conversation", { exact: true });
+const answersSent = (app: FrameLocator) => app.getByRole("region", { name: "Answers sent" });
+const questionChoices = (app: FrameLocator, name: string) =>
+  app.getByRole("group", { name }).or(app.getByRole("radiogroup", { name }));
+const previewShot = async (page: Page, name: string) => {
+  await page.locator(".landing-app-preview").screenshot({ path: resolve(OUT, name) });
+  return name;
+};
 
-async function waitForSceneEnd(app: FrameLocator, scene: AudienceCase): Promise<void> {
-  await app.getByRole("heading", { name: scene.lead, level: 1 }).waitFor({ timeout: SCENE_TIMEOUT_MS });
-  await app.getByRole("article", { name: "Message from You" }).filter({ hasText: scene.prompt }).waitFor({
-    timeout: SCENE_TIMEOUT_MS,
-  });
-  await app.getByLabel("Conversation", { exact: true }).getByText(scene.ending).waitFor({ timeout: SCENE_TIMEOUT_MS });
-  if (scene.request) await visitorRequest(app, scene).waitFor({ timeout: SCENE_TIMEOUT_MS });
-  else await app.getByRole("button", { name: "Send message" }).waitFor({ timeout: SCENE_TIMEOUT_MS });
-  for (const agent of [scene.lead, ...scene.others]) assert.equal(await agentRow(app, agent).count(), 1, agent);
-  for (const agent of AGENTS) assert.equal(await agentRow(app, agent).count(), 0, `${scene.slug}: ${agent}`);
-  const model = await modelLabel(app);
-  assert.ok(model.includes(scene.model), `${scene.slug}: ${model}`);
+async function openAgent(app: FrameLocator, agent: string): Promise<void> {
+  await agentRow(app, agent).click();
+  await app.getByRole("heading", { name: agent, level: 1 }).waitFor();
 }
 
-const composerOf = (app: FrameLocator, agent: string) =>
-  app.getByRole("textbox", { name: new RegExp(`^(Type your answer|Message ${agent})`, "u") });
-
-async function sendTyped(app: FrameLocator, agent: string, text: string): Promise<void> {
-  const composer = composerOf(app, agent);
-  await composer.fill(text);
+async function checkDemoAnswer(app: FrameLocator, agent: string): Promise<void> {
+  const composer = app.getByRole("textbox", { name: `Message ${agent}` });
+  await composer.fill("Can you do this for my company?");
   await composer.press("Enter");
+  await conversation(app).getByText(DEMO_ANSWER).waitFor({ timeout: SCENE_TIMEOUT_MS });
+  await app.getByRole("button", { name: "Send message" }).waitFor({ timeout: SCENE_TIMEOUT_MS });
+}
+
+async function checkAudienceSidebar(app: FrameLocator, slug: AudienceSlug): Promise<void> {
+  for (const agent of AGENTS) assert.equal(await agentRow(app, agent).count(), 1, `${slug}: ${agent}`);
+  assert.equal(await chatList(app).getByRole("button", { name: CHANNEL_ROW }).count(), 0, slug);
+  const text = await app.locator("body").innerText();
+  assert.doesNotMatch(text, PRIVATE_TEXT, slug);
+  if (slug !== "founders") assert.doesNotMatch(text, /launch|PR #/iu, slug);
 }
 
 async function checkAudienceScene(browser: Browser, origin: string, scene: AudienceCase): Promise<string[]> {
   const viewport = { width: 1440, height: 900 };
   const path = `/for/${scene.slug}`;
   const screenshots: string[] = [];
-  const shoot = async (page: Page, state: string) => {
-    const name = `audience-${scene.slug}-${state}.png`;
-    await page.locator(".landing-app-preview").screenshot({ path: resolve(OUT, name) });
-    screenshots.push(name);
-  };
 
   const played = await openDemo(browser, origin, viewport, "no-preference", path, AUDIENCE_IFRAME);
-  await waitForSceneEnd(played.app, scene);
-  await shoot(played.page, "end");
-  if (scene.request) {
-    const button = await visitorRequest(played.app, scene).boundingBox();
-    const composer = await composerOf(played.app, scene.lead).boundingBox();
-    assert.ok(
-      button && composer && button.y + button.height <= composer.y,
-      `${scene.slug}: The request is not in view.`,
-    );
+  const { app, page } = played;
+  await questionChoices(app, scene.question).waitFor({ timeout: SCENE_TIMEOUT_MS });
+  screenshots.push(await previewShot(page, `audience-${scene.slug}-question.png`));
+  await conversation(app).getByText(scene.ending).waitFor({ timeout: SCENE_TIMEOUT_MS });
+  await app.getByRole("button", { name: "Send message" }).waitFor({ timeout: SCENE_TIMEOUT_MS });
+  for (const answer of scene.picked) await answersSent(app).getByText(answer).waitFor();
+  for (const answer of scene.notPicked) assert.equal(await answersSent(app).getByText(answer).count(), 0, answer);
+  await conversation(app).getByText(scene.file).first().waitFor();
+  await checkAudienceSidebar(app, scene.slug);
+  await conversation(app).getByText(scene.file).first().click();
+  await app.getByRole("heading", { name: scene.fileHeading, level: 1 }).waitFor();
+  screenshots.push(await previewShot(page, `audience-${scene.slug}-end.png`));
+
+  for (const agent of ["Scout", "Forge", "Pulse"] as const) {
+    await openAgent(app, agent);
+    await conversation(app).getByText(scene.messages[agent]).waitFor();
+    assert.equal(await conversation(app).getByRole("article").count(), 1, `${scene.slug}: ${agent}`);
   }
-  await sendTyped(played.app, scene.lead, scene.typed);
-  await played.app
-    .getByLabel("Conversation", { exact: true })
-    .getByText(scene.typedReply)
-    .waitFor({ timeout: SCENE_TIMEOUT_MS });
-  await played.app.getByRole("button", { name: "Send message" }).waitFor({ timeout: SCENE_TIMEOUT_MS });
-  assert.equal(await played.app.getByText(/Mock reply/u).count(), 0, scene.slug);
-  if (scene.request) assert.equal(await visitorRequest(played.app, scene).count(), 0, scene.slug);
-  await shoot(played.page, "typed-reply");
+  await checkDemoAnswer(app, "Pulse");
+  screenshots.push(await previewShot(page, `audience-${scene.slug}-typed.png`));
+  for (const agent of AGENTS) {
+    await openAgent(app, agent);
+    await app.getByText(scene.roles[agent], { exact: true }).first().waitFor();
+  }
+  await checkDemoAnswer(app, "Pulse");
+  assert.equal(await app.getByText(/Mock reply/u).count(), 0, scene.slug);
   assert.deepEqual(played.errors, [], scene.slug);
-  await played.page.context().close();
+  await page.context().close();
 
   const still = await openDemo(browser, origin, viewport, "reduce", path, AUDIENCE_IFRAME);
-  await waitForSceneEnd(still.app, scene);
-  await shoot(still.page, "reduced-motion");
-  if (scene.request) {
-    const other = scene.others[0];
-    assert.ok(other);
-    await agentRow(still.app, other).click();
-    await still.app.getByRole("heading", { name: other, level: 1 }).waitFor();
-    const answers = still.app.getByRole("article", { name: `Message from ${other}` });
-    const before = await answers.count();
-    await sendTyped(still.app, other, scene.typed);
-    await answers.nth(before).waitFor({ timeout: SCENE_TIMEOUT_MS });
-    await still.app.getByRole("button", { name: "Send message" }).waitFor({ timeout: SCENE_TIMEOUT_MS });
-    await agentRow(still.app, scene.lead).click();
-    await still.app.getByRole("heading", { name: scene.lead, level: 1 }).waitFor();
-    await visitorRequest(still.app, scene).press("Space");
-    if (scene.request === "email") await still.app.getByRole("button", { name: "Confirm", exact: true }).press("Space");
-    await still.app
-      .getByLabel("Conversation", { exact: true })
-      .getByText(scene.request === "review" ? APPROVED_REPLY : SENT_REPLY)
-      .waitFor({ timeout: SCENE_TIMEOUT_MS });
-    assert.equal(await visitorRequest(still.app, scene).count(), 0, scene.slug);
-    await shoot(still.page, "approved");
-  }
+  await conversation(still.app).getByText(scene.request).waitFor({ timeout: SCENE_TIMEOUT_MS });
+  await conversation(still.app).getByText(scene.ending).waitFor({ timeout: SCENE_TIMEOUT_MS });
+  assert.equal(await still.app.getByRole("button", { name: "Stop agent" }).count(), 0, scene.slug);
   assert.deepEqual(still.errors, [], scene.slug);
   await still.page.context().close();
-
-  if (scene.request === "review") {
-    const skipped = await openDemo(browser, origin, viewport, "reduce", path, AUDIENCE_IFRAME);
-    await waitForSceneEnd(skipped.app, scene);
-    await skipped.app.getByRole("button", { name: "Skip", exact: true }).click();
-    await skipped.app
-      .getByLabel("Conversation", { exact: true })
-      .getByText(SKIPPED_REPLY)
-      .waitFor({ timeout: SCENE_TIMEOUT_MS });
-    assert.deepEqual(skipped.errors, [], scene.slug);
-    await skipped.page.context().close();
-  }
   return screenshots;
+}
+
+async function checkVisitorAnswer(browser: Browser, origin: string): Promise<void> {
+  const viewport = { width: 1440, height: 900 };
+  const { app, page, errors } = await openDemo(
+    browser,
+    origin,
+    viewport,
+    "no-preference",
+    "/for/agencies",
+    AUDIENCE_IFRAME,
+  );
+  const choices = questionChoices(app, "What should the report open with?");
+  await choices.locator('input[value="Traffic"]').press("Space", { timeout: SCENE_TIMEOUT_MS });
+  await answersSent(app).getByText("Traffic").waitFor({ timeout: SCENE_TIMEOUT_MS });
+  assert.equal(await answersSent(app).getByText("Leads").count(), 0);
+  await conversation(app).getByText("Client A's report is ready for your review.").waitFor({
+    timeout: SCENE_TIMEOUT_MS,
+  });
+  assert.deepEqual(errors, []);
+  await page.context().close();
+}
+
+async function checkFoundersScene(browser: Browser, origin: string): Promise<string[]> {
+  const viewport = { width: 1440, height: 900 };
+  const { app, page, errors } = await openDemo(
+    browser,
+    origin,
+    viewport,
+    "no-preference",
+    "/for/founders",
+    AUDIENCE_IFRAME,
+  );
+  await launchPlan(app)
+    .getByRole("group", { name: /^Reactions: / })
+    .waitFor({ timeout: SCENE_TIMEOUT_MS });
+  await answersSent(app).getByText(AUTO_ANSWER).waitFor();
+  await checkAudienceSidebar(app, "founders");
+  const screenshot = await previewShot(page, "audience-founders-end.png");
+  await openAgent(app, "Scout");
+  await conversation(app)
+    .getByText(SCENE_ANSWERS.Scout ?? "")
+    .waitFor({ timeout: SCENE_TIMEOUT_MS });
+  await app.getByRole("button", { name: "Send message" }).waitFor({ timeout: SCENE_TIMEOUT_MS });
+  await checkDemoAnswer(app, "Scout");
+  assert.deepEqual(errors, []);
+  await page.context().close();
+  return [screenshot];
 }
 
 async function checkPageKeepsItsPlace(browser: Browser, origin: string): Promise<void> {
@@ -517,10 +546,15 @@ try {
     await still.page.context().close();
 
     await checkPageKeepsItsPlace(browser, origin);
-    const audienceScreenshots: Record<string, string[]> = {};
-    for (const scene of AUDIENCE_CASES) {
-      audienceScreenshots[scene.slug] = await checkAudienceScene(browser, origin, scene);
-    }
+    const audienceScreenshots = Object.fromEntries(
+      await Promise.all([
+        checkFoundersScene(browser, origin).then((names) => ["founders", names]),
+        ...AUDIENCE_CASES.map((scene) =>
+          checkAudienceScene(browser, origin, scene).then((names) => [scene.slug, names]),
+        ),
+      ]),
+    );
+    await checkVisitorAnswer(browser, origin);
 
     const report = {
       ok: true,

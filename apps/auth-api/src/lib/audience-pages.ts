@@ -134,7 +134,8 @@ export interface AudiencePageContent {
 }
 
 export const AUDIENCE_TEXT = {
-  priceNote: "Free for personal use. Work use needs a license, from $12 a month. You use your own AI plan.",
+  priceNote:
+    "Free for personal use. Work use needs a license, from $9.60 a month, billed yearly. You use your own AI plan.",
   trust: {
     people: { before: "Trusted by", count: "200,000 people", after: "." },
     stars: { before: "Starred by", count: (count: string) => `${count} on GitHub`, after: "." },
@@ -142,11 +143,12 @@ export const AUDIENCE_TEXT = {
   },
   examplesHeading: "What your agents can do",
   steps: {
-    heading: "Your first agent in three steps",
+    heading: "Your first agent in four steps",
     items: [
       "Download OpenBot on your computer.",
       "Connect the AI plan you already have.",
-      "Describe the agent you want in one prompt.",
+      "Describe to the agent what you want.",
+      "Agents will start doing real work.",
     ],
   },
   control: {
@@ -163,7 +165,7 @@ export const AUDIENCE_TEXT = {
       {
         question: "Is it free?",
         answer:
-          "Yes, for personal use. To use OpenBot at work you need a license, from $12 a month. Your AI plan is paid separately.",
+          "Yes, for personal use. To use OpenBot at work you need a license, from $9.60 a month, billed yearly. Your AI plan is paid separately.",
       },
       {
         question: "Which AI can I use?",
@@ -199,11 +201,7 @@ export const AUDIENCE_TEXT = {
   },
   next: {
     heading: "OpenBot is downloading. Here’s what to do next.",
-    steps: ["Open the installer.", "Sign in and connect your AI plan.", "Tell your first agent what you need."],
-    promptLabel: "Your first message, after the setup questions",
-    copy: "Copy",
-    copied: "Copied",
-    copyFailed: "Select the text and copy it.",
+    steps: ["Open the installer.", "Connect your AI plan.", "Tell your first agent what you need."],
     retry: "Download again",
     retryNote: "Nothing happened?",
     back: "Back to the page",
@@ -219,6 +217,7 @@ export const AUDIENCE_TEXT = {
     },
     planNote:
       "Enter your email and the code we send you. Then sign in to Claude, ChatGPT or another AI plan you already have.",
+    messageNote: "OpenBot asks you a few setup questions first. Then write to your agent in plain words.",
     picture: {
       app: "OpenBot",
       applications: "Applications",
@@ -226,6 +225,7 @@ export const AUDIENCE_TEXT = {
       installing: "Installing…",
       file: "OpenBot.AppImage",
       permission: "Allow running as a program",
+      message: "Message your agent",
     },
   },
   phone: {

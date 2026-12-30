@@ -1,8 +1,5 @@
 import {
   AGENT_EXCHANGE_ITEM_TYPE,
-  type AgentPromptQuestion,
-  type AgentRuntimeSnapshot,
-  answeredPromptResolution,
   type ClientAgentSummary,
   CONVERSATION_MEMORY_CHANGES_ITEM_TYPE,
   CONVERSATION_PLAN_ITEM_TYPE,
@@ -12,20 +9,17 @@ import {
   conversationSubagentsText,
   type DirectMessage,
   type QueueDelivery,
-  routineConversationEventItemType,
 } from "@openbot/contracts/ipc";
-import { UI_BLOCK_VERSION, uiBlockOutcomeText, uiBlockResponseFromAnswers } from "@openbot/contracts/ui-blocks";
 import {
   LANDING_DEMO_STORY,
   LANDING_DIRECT_SCRIPT_MESSAGE_PREFIX,
   LANDING_SCRIPT_MESSAGE_PREFIX,
   type LandingDemoStory,
   type LandingDirectDemoScript,
-  type LandingFollowUp,
   type LandingPromptAnswers,
   type LandingSceneStep,
 } from "./landing-demo-scripts";
-import { landingRuntimeSnapshot } from "./landing-fixtures";
+import { LANDING_CONTEXT_TOKENS, LANDING_LEAD_AGENT_ID, landingRuntimeSnapshot } from "./landing-fixtures";
 import type { MockOpenBotControls, MockSentMessage } from "./mock-openbot";
 
 interface LandingDemoControllerOptions {
@@ -54,15 +48,6 @@ interface SceneRun {
   instant: boolean;
   nextStep: number;
   settle: (() => void) | null;
-}
-
-type ReviewStep = Extract<LandingSceneStep, { kind: "review" }>;
-
-interface WaitingRequest {
-  run: SceneRun;
-  step: ReviewStep;
-  requestId: string;
-  prompts: AgentRuntimeSnapshot["pendingPrompts"];
 }
 
 interface DirectScriptRun {
@@ -94,14 +79,7 @@ function splitIntoChunks(value: string): string[] {
 }
 
 function isBarrier(step: LandingSceneStep): boolean {
-  return step.kind === "prompt" || step.kind === "answer" || step.kind === "review";
-}
-
-function followUpSteps({ progress, answer }: LandingFollowUp): LandingSceneStep[] {
-  return [
-    { at: 300, kind: "progress", detail: progress },
-    { at: 900, kind: "answer", text: answer },
-  ];
+  return step.kind === "prompt" || step.kind === "answer";
 }
 
 export function createLandingDemoController(
@@ -111,7 +89,7 @@ export function createLandingDemoController(
   const instant = options.reducedMotion;
   const story = options.story ?? LANDING_DEMO_STORY;
   const contextTokens: Record<string, number> = Object.fromEntries(
-    Object.entries(story.contextTokens).map(([agentId, tokens]) => [agentId, tokens.before]),
+    Object.entries(LANDING_CONTEXT_TOKENS).map(([agentId, tokens]) => [agentId, tokens.before]),
   );
   const playedScenes = new Set<string>();
   const playedDirectScripts = new Set<string>();
@@ -120,7 +98,6 @@ export function createLandingDemoController(
   let selectedConversation: SelectedConversation | null = null;
   let activeRun: SceneRun | null = null;
   let activeDirectRun: DirectScriptRun | null = null;
-  let waitingRequest: WaitingRequest | null = null;
   let runCounter = 0;
 
   const now = () => new Date().toISOString();
@@ -168,16 +145,6 @@ export function createLandingDemoController(
     });
   }
 
-  function refreshPreview(agentId: string): void {
-    const open = selectedConversation?.kind === "agent" ? selectedConversation.id : story.leadAgentId;
-    mock.refreshAgentPreview(agentId, open === agentId);
-  }
-
-  function hasMessage(run: SceneRun, part: string): boolean {
-    const id = messageId(run, part);
-    return mock.readConversationSnapshot(run.agentId).messages.some((message) => message.id === id);
-  }
-
   function updateMessage(
     agentId: string,
     id: string,
@@ -206,26 +173,23 @@ export function createLandingDemoController(
     emitTurnCompleted(run.agentId, run.turnId, "completed");
   }
 
-  function startUserTurn(run: SceneRun, step: Extract<LandingSceneStep, { kind: "user" }>): void {
-    const { text, attachments = [] } = step;
-    run.turnId = messageId(run, `turn:${step.at}`);
+  function startUserTurn(run: SceneRun, text: string): void {
     const user: ConversationMessage = {
-      id: messageId(run, `user:${step.at}`),
+      id: messageId(run, "user"),
       turnId: run.turnId,
       author: "user",
       source: "user",
       text,
       createdAt: now(),
       status: "completed",
-      ...(attachments.length > 0 ? { attachments } : {}),
     };
     const delivery: QueueDelivery = {
-      id: messageId(run, `queue:${step.at}`),
+      id: messageId(run, "queue"),
       messageId: user.id,
       recipientAgentId: run.agentId,
       sender: { kind: "user" },
       text,
-      attachments,
+      attachments: [],
       replyToMessageId: null,
       status: "running",
       position: null,
@@ -243,7 +207,8 @@ export function createLandingDemoController(
     emitTurnStarted(run.agentId, run.turnId);
   }
 
-  function sendExchange(run: SceneRun, text: string, recipientAgentIds: string[]): void {
+  function sendExchange(run: SceneRun, step: Extract<LandingSceneStep, { kind: "exchange" }>): void {
+    const { text, recipientAgentIds, leadChatOnly } = step;
     const exchangeId = messageId(run, "exchange");
     run.exchangeId = exchangeId;
     const deliveries = recipientAgentIds.map((recipientAgentId) => ({
@@ -279,6 +244,7 @@ export function createLandingDemoController(
       run.touchedAgentIds.add(recipientId);
       mock.updateConversationSnapshot(recipientId, (snapshot) => {
         snapshot.activeTurnId = turnId;
+        if (leadChatOnly) return;
         snapshot.messages = [
           ...snapshot.messages,
           {
@@ -310,9 +276,11 @@ export function createLandingDemoController(
   function receiveTeammateReply(run: SceneRun, step: Extract<LandingSceneStep, { kind: "teammate-reply" }>): void {
     const turnId = run.backgroundTurns.get(step.agentId);
     const createdAt = now();
+    const { answer } = step;
     run.touchedAgentIds.add(step.agentId);
     mock.updateConversationSnapshot(step.agentId, (snapshot) => {
       snapshot.activeTurnId = null;
+      if (answer === undefined) return;
       snapshot.messages = [
         ...snapshot.messages,
         {
@@ -321,14 +289,13 @@ export function createLandingDemoController(
           author: "assistant",
           source: "assistant",
           itemType: "final_answer",
-          text: step.answer,
+          text: answer,
           createdAt,
           status: "completed",
           ...(step.attachments ? { attachments: step.attachments } : {}),
         },
       ];
     });
-    refreshPreview(step.agentId);
     if (turnId) {
       run.backgroundTurns.delete(step.agentId);
       emitTurnCompleted(step.agentId, turnId, "completed");
@@ -372,106 +339,6 @@ export function createLandingDemoController(
     });
   }
 
-  function putAnsweredPrompt(
-    run: SceneRun,
-    requestId: string,
-    questions: AgentPromptQuestion[],
-    answers: LandingPromptAnswers,
-  ): void {
-    putMessage(run, run.agentId, {
-      id: requestId,
-      turnId: run.turnId,
-      author: "assistant",
-      source: "assistant",
-      itemType: "question_prompt",
-      text: questions.map((question) => question.question).join("\n"),
-      createdAt: now(),
-      status: "completed",
-      questionPrompt: {
-        requestId,
-        questions,
-        resolution: answeredPromptResolution(questions, answers),
-      },
-    });
-  }
-
-  function putPendingBlock(run: SceneRun, step: ReviewStep, requestId: string): void {
-    if (!step.block) return;
-    putMessage(run, run.agentId, {
-      id: requestId,
-      turnId: run.turnId,
-      author: "assistant",
-      source: "assistant",
-      itemType: "question_prompt",
-      text: step.questions.map((question) => question.question).join("\n"),
-      createdAt: now(),
-      status: "completed",
-      questionPrompt: { requestId, questions: step.questions, resolution: null },
-      uiBlock: { version: UI_BLOCK_VERSION, blockId: requestId, spec: step.block, state: { status: "pending" } },
-    });
-  }
-
-  function settleReview({ run, step, requestId }: WaitingRequest, answers: LandingPromptAnswers | null): void {
-    const { block, questions } = step;
-    if (!block) {
-      if (answers) putAnsweredPrompt(run, requestId, questions, answers);
-      return;
-    }
-    const response = answers ? uiBlockResponseFromAnswers(block, answers) : null;
-    const respondedAt = now();
-    updateMessage(run.agentId, requestId, (message) => ({
-      ...message,
-      questionPrompt: {
-        requestId,
-        questions,
-        resolution: answers
-          ? answeredPromptResolution(questions, answers)
-          : { status: "cancelled", closedBy: "message" },
-      },
-      uiBlock: {
-        version: UI_BLOCK_VERSION,
-        blockId: requestId,
-        spec: block,
-        state: response
-          ? { status: "answered", response, outcome: uiBlockOutcomeText(block, response), respondedAt }
-          : { status: "closed", respondedAt },
-      },
-    }));
-  }
-
-  function waitForVisitor(run: SceneRun, step: ReviewStep): void {
-    const requestId = messageId(run, step.kind);
-    playedScenes.add(run.agentId);
-    activeRun = null;
-    const prompt = {
-      requestId,
-      agentId: run.agentId,
-      threadId: threadIdOf(run.agentId),
-      turnId: run.turnId,
-      questions: step.questions,
-    };
-    waitingRequest = { run, step, requestId, prompts: [prompt] };
-    putPendingBlock(run, step, requestId);
-    mock.emitAgentEvent({ type: "prompt", ...prompt });
-  }
-
-  function closeWaitingRequest({ run, requestId }: WaitingRequest): void {
-    waitingRequest = null;
-    mock.emitAgentEvent({
-      type: "agent-input-resolved",
-      kind: "prompt",
-      requestId,
-      agentId: run.agentId,
-    });
-  }
-
-  function continueAfterVisitor(request: WaitingRequest, followUp: LandingFollowUp): void {
-    closeWaitingRequest(request);
-    settleActiveRun();
-    const { agentId, turnId } = request.run;
-    startRun(createRun(agentId, followUpSteps(followUp), false, turnId));
-  }
-
   function askPrompt(run: SceneRun, step: Extract<LandingSceneStep, { kind: "prompt" }>, done: () => void): void {
     const requestId = messageId(run, "prompt");
     const resolve = (answers: LandingPromptAnswers) => {
@@ -479,7 +346,29 @@ export function createLandingDemoController(
       run.prompt = null;
       run.settle = null;
       run.answers = answers;
-      putAnsweredPrompt(run, requestId, step.questions, answers);
+      putMessage(run, run.agentId, {
+        id: requestId,
+        turnId: run.turnId,
+        author: "assistant",
+        source: "assistant",
+        itemType: "question_prompt",
+        text: step.questions.map((question) => question.question).join("\n"),
+        createdAt: now(),
+        status: "completed",
+        questionPrompt: {
+          requestId,
+          questions: step.questions,
+          resolution: {
+            status: "answered",
+            responses: Object.fromEntries(
+              step.questions.map((question) => [
+                question.id,
+                { status: "answered", answers: answers[question.id] ?? [] },
+              ]),
+            ),
+          },
+        },
+      });
       mock.emitAgentEvent({ type: "agent-input-resolved", kind: "prompt", requestId, agentId: run.agentId });
       done();
     };
@@ -501,7 +390,7 @@ export function createLandingDemoController(
   }
 
   function streamAnswer(run: SceneRun, step: Extract<LandingSceneStep, { kind: "answer" }>, done: () => void): void {
-    const id = messageId(run, `answer:${step.at}`);
+    const id = messageId(run, "answer");
     const text = typeof step.text === "function" ? step.text(run.answers) : step.text;
     const finish = () => {
       run.settle = null;
@@ -517,8 +406,7 @@ export function createLandingDemoController(
         status: "completed",
         ...(step.attachments ? { attachments: step.attachments } : {}),
       });
-      refreshPreview(run.agentId);
-      if (!step.keepTurn) completeMainTurn(run);
+      completeMainTurn(run);
       done();
     };
     if (run.instant) {
@@ -548,38 +436,10 @@ export function createLandingDemoController(
     streamNext();
   }
 
-  function createRoutine(run: SceneRun, step: Extract<LandingSceneStep, { kind: "routine" }>): void {
-    const createdAt = now();
-    const putMarker = (routineId: string) =>
-      putMessage(run, run.agentId, {
-        id: messageId(run, "routine"),
-        turnId: run.turnId,
-        author: "system",
-        source: "system",
-        itemType: routineConversationEventItemType("created", routineId),
-        text: step.name,
-        createdAt,
-        status: "completed",
-      });
-    putMarker("new-routine");
-    void mock.api.agent
-      .createRoutine({
-        agentId: run.agentId,
-        name: step.name,
-        instruction: step.instruction,
-        schedule: step.schedule,
-        active: true,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      })
-      .then((routine) => {
-        if (!disposed && hasMessage(run, "routine")) putMarker(routine.id);
-      });
-  }
-
   function runStep(run: SceneRun, step: LandingSceneStep, done: () => void): void {
     switch (step.kind) {
       case "user":
-        startUserTurn(run, step);
+        startUserTurn(run, step.text);
         return;
       case "progress":
         if (!run.instant && run.turnActive) {
@@ -650,7 +510,7 @@ export function createLandingDemoController(
         return;
       }
       case "exchange":
-        sendExchange(run, step.text, step.recipientAgentIds);
+        sendExchange(run, step);
         return;
       case "teammate-reply":
         receiveTeammateReply(run, step);
@@ -660,19 +520,6 @@ export function createLandingDemoController(
         return;
       case "answer":
         streamAnswer(run, step, done);
-        return;
-      case "review":
-        waitForVisitor(run, step);
-        return;
-      case "model":
-        void mock.api.agent.updateAgent({ agentId: run.agentId, ...step.model });
-        return;
-      case "routine":
-        createRoutine(run, step);
-        return;
-      case "status":
-        mock.emitAgentEvent({ type: "status", status: step.status });
-        mock.emitAgentEvent({ type: "usage-changed", usage: step.usage });
         return;
       case "reactions": {
         const answerId = run.answerId;
@@ -698,18 +545,12 @@ export function createLandingDemoController(
     if (run.scripted) {
       playedScenes.add(run.agentId);
       for (const agentId of run.touchedAgentIds) {
-        const tokens = story.contextTokens[agentId];
+        const tokens = LANDING_CONTEXT_TOKENS[agentId];
         if (tokens) contextTokens[agentId] = tokens.after;
       }
     }
     activeRun = null;
-    const snapshot = landingRuntimeSnapshot(options.agents, contextTokens);
-    if (waitingRequest) {
-      const { agentId, turnId } = waitingRequest.run;
-      snapshot.activeTurns = [{ agentId, threadId: threadIdOf(agentId), turnId }];
-      snapshot.pendingPrompts = waitingRequest.prompts;
-    }
-    mock.setRuntimeSnapshot(snapshot);
+    mock.setRuntimeSnapshot(landingRuntimeSnapshot(options.agents, contextTokens));
   }
 
   function scheduleFrom(run: SceneRun, start: number, baseAt: number): void {
@@ -784,14 +625,10 @@ export function createLandingDemoController(
     const prefix = runPrefix(run.runId);
     const runTurns = new Set([run.turnId, ...run.backgroundTurns.values()]);
     for (const agentId of new Set([run.agentId, ...run.touchedAgentIds])) {
-      const answered = mock
-        .readConversationSnapshot(agentId)
-        .messages.some((message) => message.id.startsWith(prefix) && message.itemType === "final_answer");
       mock.updateConversationSnapshot(agentId, (snapshot) => {
         if (snapshot.activeTurnId && runTurns.has(snapshot.activeTurnId)) snapshot.activeTurnId = null;
         snapshot.messages = snapshot.messages.filter((message) => !message.id.startsWith(prefix));
       });
-      if (answered) refreshPreview(agentId);
     }
     if (run.turnActive) {
       mock.setQueueSnapshot(run.agentId, []);
@@ -809,22 +646,26 @@ export function createLandingDemoController(
   function replyToTypedMessage(sent: MockSentMessage): boolean {
     const reply = story.typedReplies[sent.agentId];
     if (disposed || !reply) return false;
-    const answeredByMessage = waitingRequest?.run.agentId === sent.agentId ? waitingRequest : null;
-    if (activeRun || answeredByMessage) {
-      if (activeRun?.scripted && activeRun.agentId === sent.agentId) playedScenes.add(sent.agentId);
+    if (activeRun) {
+      if (activeRun.scripted && activeRun.agentId === sent.agentId) playedScenes.add(sent.agentId);
       cancelActiveRun();
-      if (answeredByMessage) {
-        settleReview(answeredByMessage, null);
-        closeWaitingRequest(answeredByMessage);
-        emitTurnCompleted(sent.agentId, answeredByMessage.run.turnId, "completed");
-      }
       mock.updateConversationSnapshot(sent.agentId, (snapshot) => {
         snapshot.activeTurnId = sent.turnId;
       });
       mock.setQueueSnapshot(sent.agentId, [sent.delivery]);
       emitTurnStarted(sent.agentId, sent.turnId);
     }
-    startRun(createRun(sent.agentId, followUpSteps(reply), false, sent.turnId));
+    startRun(
+      createRun(
+        sent.agentId,
+        [
+          { at: 300, kind: "progress", detail: reply.progress },
+          { at: 900, kind: "answer", text: reply.answer },
+        ],
+        false,
+        sent.turnId,
+      ),
+    );
     return true;
   }
 
@@ -946,10 +787,6 @@ export function createLandingDemoController(
   const unsubscribePrompt = mock.onPromptResponse((input) => {
     const prompt = activeRun?.prompt;
     if (prompt && prompt.requestId === String(input.requestId)) prompt.resume(input.answers);
-    const waiting = waitingRequest;
-    if (waiting?.requestId !== String(input.requestId)) return;
-    settleReview(waiting, input.answers);
-    continueAfterVisitor(waiting, waiting.step.followUp(input.answers));
   });
 
   return {
@@ -961,7 +798,7 @@ export function createLandingDemoController(
         if (script) startDirectScript(script);
         return;
       }
-      startScene(selectedConversation?.id ?? story.leadAgentId);
+      startScene(selectedConversation?.id ?? LANDING_LEAD_AGENT_ID);
     },
     dispose: () => {
       if (disposed) return;
