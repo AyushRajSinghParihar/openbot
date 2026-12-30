@@ -43,9 +43,11 @@ import {
   type BarGeometry,
   type BarShape,
   bandTotal,
+  barGroup,
   barPath,
   groupSegments,
   mixBars,
+  SINGLE_BAR_MAX,
   stackSegments,
   stackTotals,
 } from "./trend-bars";
@@ -72,9 +74,6 @@ const X_LABEL_OFFSET = 10;
 const CATEGORY_LABEL_MAX = 160;
 const PADDING_INNER = 0.32;
 const PADDING_OUTER = 0.16;
-const GROUP_GAP = 4;
-const GROUPED_BAR_MAX = 28;
-const STACKED_BAR_MAX = 40;
 const STACK_GAP = 2;
 const GROW_STAGGER = 35;
 const GROW_STAGGER_MAX = 400;
@@ -86,9 +85,7 @@ const LOLLIPOP_ACTIVE_RADIUS = 7.5;
 const LOLLIPOP_HALO = 12;
 const LOLLIPOP_GAP = 3;
 
-export type { BarInterval } from "./interval-bars";
-
-export type BarOrientation = "vertical" | "horizontal";
+type BarOrientation = "vertical" | "horizontal";
 
 export type BarChartProps = ChartFrameProps &
   Readonly<{
@@ -100,6 +97,8 @@ export type BarChartProps = ChartFrameProps &
     referenceLines?: readonly ChartReferenceLine[];
     referenceAreas?: readonly ChartReferenceArea[];
     trendLine?: ChartTrendLine | undefined;
+    syncId?: string | undefined;
+    onSelectPoint?: ((index: number) => void) | undefined;
   }>;
 
 type Bar = Readonly<{ band: number; key: string; color: string; d: string; style: JSX.CSSProperties }>;
@@ -198,17 +197,12 @@ export function BarChart(props: BarChartProps) {
     if (props.intervals) return { bars: [] };
     const frame = layout();
     const visible = series.visible();
-    const count = visible.length;
-    const thickness =
-      stacked() || count === 1
-        ? Math.min(frame.bandwidth, STACKED_BAR_MAX)
-        : Math.min(Math.max(0, (frame.bandwidth - GROUP_GAP * (count - 1)) / Math.max(1, count)), GROUPED_BAR_MAX);
-    const groupWidth = stacked() ? thickness : thickness * count + GROUP_GAP * (count - 1);
+    const group = barGroup(frame.bandwidth, stacked() ? 1 : visible.length);
     const segments = stacked() ? stackSegments(props.data, visible) : groupSegments(props.data, visible);
     return {
       bars: segments.map((segment) => {
         const center = frame.centers[segment.band] ?? 0;
-        const offset = stacked() ? 0 : segment.slot * (thickness + GROUP_GAP);
+        const offset = stacked() ? 0 : segment.slot * (group.thickness + group.gap);
         let from = frame.value(segment.from);
         const to = frame.value(segment.to);
         if (segment.inner) from += Math.sign(to - from) * STACK_GAP;
@@ -217,8 +211,8 @@ export function BarChart(props: BarChartProps) {
           band: segment.band,
           key: segment.series.key,
           color: segment.series.color,
-          crossStart: center - groupWidth / 2 + offset,
-          thickness,
+          crossStart: center - group.width / 2 + offset,
+          thickness: group.thickness,
           from,
           to,
           outer: segment.outer,
@@ -399,17 +393,14 @@ export function BarChart(props: BarChartProps) {
     return barCategoryLabels(frame);
   });
 
-  const rowKeys = createMemo(() => props.data.map((row) => xKey(xCell(row, props.x))));
+  const syncKeys = createMemo(() => props.data.map((row) => xKey(xCell(row, props.x))));
   const followed = createChartSync(
     () => props.syncId,
-    rowKeys,
+    syncKeys,
     () => hover.hover.index,
   );
-  const activeIndex = () => hover.hover.index ?? followed();
-  const ownHover = () => hover.hover.index !== null;
-
   const active = createMemo((): ActiveState | undefined => {
-    const band = activeIndex();
+    const band = hover.hover.index ?? followed();
     const row = band === null ? undefined : props.data[band];
     if (band === null || !row) return undefined;
     const frame = layout();
@@ -429,6 +420,7 @@ export function BarChart(props: BarChartProps) {
       title: formatRowX(row),
     };
   });
+  const ownHover = () => hover.hover.index !== null;
 
   const shown = createMemo<ActiveState | undefined>((previous) => active() ?? previous);
   const isActive = () => active() !== undefined;
@@ -502,7 +494,12 @@ export function BarChart(props: BarChartProps) {
         style={plotStyle(props)}
         role="img"
         aria-label={props.title}
+        data-interactive={props.onSelectPoint ? "" : undefined}
         tabindex="0"
+        onClick={() => {
+          const band = hover.hover.index;
+          if (band !== null) props.onSelectPoint?.(band);
+        }}
         onPointerDown={(event) => {
           if (event.button !== 0 || event.pointerType === "touch" || overBar(event.target)) return;
           hover.dismiss(pointerPosition(event).band);
@@ -538,7 +535,7 @@ export function BarChart(props: BarChartProps) {
                   <IntervalBars
                     intervals={intervals()}
                     frame={layout()}
-                    maxWidth={STACKED_BAR_MAX}
+                    maxWidth={SINGLE_BAR_MAX}
                     active={activeBand()}
                     reveal={grows()}
                   />
