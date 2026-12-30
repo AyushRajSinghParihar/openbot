@@ -286,7 +286,7 @@ export function WorkspaceSidebar(props: {
       : sidebarChannelThreads({ ...channelThreadsInput, activeChannelId: channels.openChannelId }),
   );
   const openChannel = (channelId: string) => {
-    const shown = channels.openChannelId() === channelId;
+    const shown = channels.openChannelId() === channelId && !windowPage.conversationCovered();
     const input = { ...channelThreadsInput, panels: conversationController };
     void channels.open(channelThreads() ? channelRowTarget(input, channelId, shown) : channelId);
   };

@@ -3909,7 +3909,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   }
   function openSidebarChannel(id: string) {
     const input = channelThreadsInput();
-    const shown = !tasksOpen() && channels.openChannelId() === id;
+    const shown = !conversationHidden() && channels.openChannelId() === id;
     const opensThreads = input && sidebarChannelThreadModel();
     openChannel(opensThreads ? channelRowTarget({ ...input, panels: controller }, id, shown) : id);
   }
