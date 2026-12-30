@@ -124,10 +124,17 @@ function shortAnswer(text: string): string | null {
   return speech === `${text}.` ? text : speech;
 }
 
+export function isWrittenAnswer(message: ConversationMessage): boolean {
+  return (
+    message.author === "assistant" &&
+    (message.itemType === "final_answer" || message.itemType === "agentMessage") &&
+    message.text.trim() !== ""
+  );
+}
+
 function isAnswerBeforeMoreText(messages: readonly ConversationMessage[], index: number): boolean {
   const message = messages[index];
-  if (!message?.text.trim() || (message.itemType !== "final_answer" && message.itemType !== "agentMessage"))
-    return false;
+  if (!message || !isWrittenAnswer(message)) return false;
   return messages.some(
     (later, position) =>
       position > index && later.turnId === message.turnId && later.author === "assistant" && later.text.trim() !== "",

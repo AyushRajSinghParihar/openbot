@@ -389,6 +389,7 @@ import { InstructionsChanges } from "./agent/instructions-changes";
 import type { LaneModelHooks, LaneModels } from "./agent/lane-models";
 import type { AgentLibraryFolders } from "./agent/library-folder-tools";
 import {
+  isWrittenAnswer,
   LiveVoice,
   type LiveVoiceOwner,
   type LiveVoiceRelayed,
@@ -11120,7 +11121,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const earlier = messages.filter((message) => message !== last && !this.#turn.isUnfinishedText(message.id));
     const joinedAt = this.#mailbox.joinedOtherWorkAt(deliveryId);
     if (joinedAt === null) {
-      const answers = earlier.filter(isAnswer);
+      const answers = earlier.filter(isWrittenAnswer);
       return this.#mailbox
         .joinTimesOfTurn(agentId, turnId)
         .flatMap((time) => answers.findLast((answer) => Date.parse(answer.createdAt) < Date.parse(time))?.text ?? []);
@@ -11131,7 +11132,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       .filter(
         (message) =>
           Date.parse(message.createdAt) >= Date.parse(joinedAt) &&
-          (isAnswer(message) ||
+          (isWrittenAnswer(message) ||
             (message.author === "assistant" &&
               message.itemType === "commentary" &&
               message.status === "completed" &&
