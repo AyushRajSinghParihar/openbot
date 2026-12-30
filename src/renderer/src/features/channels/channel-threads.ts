@@ -71,8 +71,9 @@ export function channelRowTarget(
   const open = shownThreads(input, channelId).filter((thread) => !thread.archived);
   const waiting = open.find((thread) => threadStatus(thread, waits).kind === "waiting");
   if (waiting && !shownIds.includes(waiting.id)) return waiting.id;
-  const channelUnread = channels.state.channels.find((channel) => channel.id === channelId)?.unreadCount ?? 0;
-  if (channelUnread > 0 || (chatShown && selectedId !== channelId)) return channelId;
+  const channel = channels.state.channels.find((entry) => entry.id === channelId);
+  const chatWaits = channel?.threads?.some((context) => taskWaitsFor(context, waits)) ?? false;
+  if (chatWaits || (channel?.unreadCount ?? 0) > 0 || (chatShown && selectedId !== channelId)) return channelId;
   return open.find((thread) => thread.unreadCount > 0 && !shownIds.includes(thread.id))?.id ?? channelId;
 }
 
