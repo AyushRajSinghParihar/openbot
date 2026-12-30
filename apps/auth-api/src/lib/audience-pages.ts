@@ -190,7 +190,7 @@ export const AUDIENCE_TEXT = {
       },
     ],
   },
-  closing: { label: "Your first message to OpenBot", action: "Download OpenBot" },
+  closing: { action: "Download OpenBot" },
   download: {
     macos: "Download for Mac",
     windows: "Download for Windows",
@@ -331,7 +331,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
     },
     starterPrompt:
       "Create an agent that prepares weekly client reports. Ask me which client to start with and where the numbers are. Write a one-page draft and wait for my review.",
-    closing: "Next Monday, the report is waiting for you.",
+    closing: "Next Monday, the report\nis waiting for you.",
     beam: "#a46cf5",
   },
   "small-business": {
@@ -413,7 +413,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
     },
     starterPrompt:
       "Create an agent that helps me follow up on quotes. Ask me where I keep them. Each week, list the ones without an answer and draft a short message for each. Do not send anything without my approval.",
-    closing: "Every quote gets a follow-up this week.",
+    closing: "Every quote gets\na follow-up this week.",
     beam: "#ff7a2f",
   },
   founders: {
@@ -483,7 +483,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
     },
     starterPrompt:
       "Create an agent that writes my weekly product update. Ask me where my project is. Every Friday, collect what changed, draft a short post and wait for my review.",
-    closing: "This Friday, your update is already drafted.",
+    closing: "This Friday, your update\nis already drafted.",
     beam: "#38c8ff",
   },
   "ai-consultants": {
@@ -560,7 +560,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
     },
     starterPrompt:
       "Help me design a team of agents for a client process. Ask me about the process, who does it today and which step a person must approve. Then propose the agents and their roles.",
-    closing: "Bring your client a team, not a slide deck.",
+    closing: "Bring your client a team,\nnot a slide deck.",
     beam: "#3d6bff",
   },
   "claude-chatgpt": {
@@ -635,7 +635,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
     },
     starterPrompt:
       "Ask me which prompt I repeat most often. Turn it into an agent with a clear role and a schedule, then run it once so I can check the result.",
-    closing: "Stop typing the same prompt every week.",
+    closing: "Stop typing the same\nprompt every week.",
     beam: "#dfe6ff",
   },
 };
