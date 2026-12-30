@@ -17,7 +17,7 @@ export function AudienceNextSteps(props: { download: AudienceDownload; onBack: (
   });
 
   return (
-    <section class="audience-next" aria-labelledby={headingId} data-platform={props.download.platform}>
+    <section class="audience-next" aria-labelledby={headingId}>
       <header class="audience-next-header">
         <h1 ref={heading} id={headingId} tabindex="-1">
           {text.heading}

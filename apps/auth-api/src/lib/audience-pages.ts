@@ -1,7 +1,12 @@
 import type { ProviderLogoVariant } from "@openbot/brand";
+import { licenseMonthlyAmount } from "@openbot/contracts/license";
 import { type AudienceSlug, audiencePath } from "./audience-paths";
 import { ADA, GRACE, type LandingTeammate, LINUS } from "./landing-content";
 import { englishPageHead } from "./site-page-head";
+
+const LICENSE_FROM_PRICE = new Intl.NumberFormat("en", { style: "currency", currency: "USD" }).format(
+  licenseMonthlyAmount({ tier: "starter", interval: "year", bundle: false }, 1, "usd") / 100,
+);
 
 export const AUDIENCE_PROVIDERS: readonly { provider: ProviderLogoVariant; name: string }[] = [
   { provider: "claude", name: "Claude" },
@@ -170,8 +175,7 @@ export const AUDIENCE_TEXT = {
     items: [
       {
         question: "Is it free?",
-        answer:
-          "Yes, for personal use. To use OpenBot at work you need a license, from $9.60 a month, billed yearly. Your AI plan is paid separately.",
+        answer: `Yes, for personal use. To use OpenBot at work you need a license, from ${LICENSE_FROM_PRICE} a month, billed yearly. Your AI plan is paid separately.`,
       },
       {
         question: "Which AI can I use?",

@@ -7,7 +7,6 @@
   --audience-visual-ink: var(--openbot-paper-text);
   --audience-visual-ink-muted: rgb(20 20 20 / 66%);
   --audience-visual-accent: var(--openbot-logo-production);
-  --audience-visual-accent-ink: #7d4fa0;
   --audience-visual-ease: cubic-bezier(0.22, 1, 0.36, 1);
   container: audience-visual / inline-size;
   display: grid;

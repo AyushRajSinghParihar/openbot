@@ -42,7 +42,7 @@
   height: 128%;
   display: block;
   overflow: visible;
-  translate: 0 calc(var(--audience-face-size) * var(--audience-face-lift, -0.14));
+  translate: 0 calc(var(--audience-face-size) * -0.14);
 }
 
 @keyframes audience-face-in {

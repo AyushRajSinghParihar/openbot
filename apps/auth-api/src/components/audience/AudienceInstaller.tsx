@@ -9,7 +9,7 @@ export function AudienceInstaller(props: { platform: DownloadPlatform }) {
   return (
     <Switch>
       <Match when={props.platform === "macos"}>
-        <div class="audience-installer-window" data-kind="mac">
+        <div class="audience-installer-window">
           <span class="audience-installer-lights">
             <i />
             <i />
@@ -40,7 +40,7 @@ export function AudienceInstaller(props: { platform: DownloadPlatform }) {
         </div>
       </Match>
       <Match when={props.platform === "windows"}>
-        <div class="audience-installer-window" data-kind="windows">
+        <div class="audience-installer-window">
           <div class="audience-installer-titlebar">
             <PlatformLogo platform="windows" />
             {text.setup}
@@ -58,7 +58,7 @@ export function AudienceInstaller(props: { platform: DownloadPlatform }) {
         </div>
       </Match>
       <Match when={props.platform === "linux"}>
-        <div class="audience-installer-window" data-kind="linux">
+        <div class="audience-installer-window">
           <div class="audience-installer-file">
             <AppLogo variant="production" />
             {text.file}

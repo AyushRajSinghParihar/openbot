@@ -44,7 +44,7 @@ function picture(visual: AudienceVisual) {
 
 export function ExampleVisual(props: { visual: AudienceVisual }) {
   return (
-    <div class="audience-visual" data-kind={props.visual.kind} data-avatar-hover="" aria-hidden="true">
+    <div class="audience-visual" aria-hidden="true">
       {picture(props.visual)}
     </div>
   );
