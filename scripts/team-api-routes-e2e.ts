@@ -26,6 +26,7 @@ import { setImmediate as nextTurn, setTimeout as sleep } from "node:timers/promi
 import { isDeepStrictEqual } from "node:util";
 import { itemTypeCountsAsUnread } from "@openbot/contracts/conversation-read";
 import type { CreditMediaModel } from "@openbot/contracts/credit-media";
+import { decodeCustomWidgetSnapshot } from "@openbot/contracts/custom-widgets";
 import { FEEDBACK_CHECK_CAPABILITY, feedbackChatPath } from "@openbot/contracts/feedback";
 import { defaultFollowUpPreferences } from "@openbot/contracts/follow-up-preferences";
 import { GAME_STUDIO_PROFILE, type StudioShareInput } from "@openbot/contracts/game-studio";
@@ -32883,9 +32884,10 @@ try {
       args: Parameters<typeof runCustomWidgetTool>[1],
       ownerIds: readonly string[],
       routineTurn = false,
+      widgetStore = customWidgetStore,
     ) => {
       const response = await Effect.runPromise(
-        runCustomWidgetTool(customWidgetStore, args, {
+        runCustomWidgetTool(widgetStore, args, {
           agentId: "agent-ada",
           threadId: "thread-ada",
           ownerIds,
@@ -33530,6 +33532,121 @@ try {
         JSON.stringify(missingFamily.result).includes("design.families") &&
         customWidgetStore.snapshot(() => true).widgets.every((widget) => widget.name !== "Broken"),
       [refused, refusedPreview, notPicture, missingFamily],
+    );
+
+    const pictureDesign = (small: string, medium: string) => ({
+      ...weatherDesign,
+      families: {
+        ...weatherDesign.families,
+        small: { type: "picture", picture: small },
+        medium: { type: "picture", picture: medium },
+      },
+    });
+    const addMoon = await tool(
+      { action: "update", widgetId: designId, design: pictureDesign("moon", "moon"), pictures: { moon: skyPath } },
+      [bobId],
+    );
+    const twoPictures = customWidgetStore.find(designId);
+    const thirdPicture = { widgetId: designId, design: pictureDesign("moon", "sun"), pictures: { sun: skyPath } };
+    const previewThird = await tool({ action: "preview", ...thirdPicture }, [bobId]);
+    const addThird = await tool({ action: "update", ...thirdPicture }, [bobId]);
+    const afterThird = customWidgetStore.find(designId);
+    const replaceMoon = await tool(
+      { action: "update", widgetId: designId, design: pictureDesign("moon", "moon"), pictures: { moon: skyPath } },
+      [bobId],
+    );
+    const swapMoon = await tool(
+      { action: "update", widgetId: designId, design: pictureDesign("sun", "sun"), pictures: { sun: skyPath } },
+      [bobId],
+    );
+    check(
+      "a widget counts the pictures that it keeps, reports a third in preview, refuses it in update, and still takes a replaced or swapped picture",
+      addMoon.success &&
+        previewThird.success &&
+        previewThird.images === 2 &&
+        JSON.stringify(field(previewThird.result, "problems")).includes("sky, moon, sun") &&
+        !addThird.success &&
+        JSON.stringify(addThird.result).includes("sky, moon, sun") &&
+        isDeepStrictEqual(afterThird, twoPictures) &&
+        replaceMoon.success &&
+        swapMoon.success,
+      [addMoon, previewThird, addThird, replaceMoon, swapMoon],
+    );
+
+    const crowdedRoot = join(root, "crowded-widgets");
+    const crowdedPath = join(crowdedRoot, CUSTOM_WIDGETS_FILE);
+    const crowdedKeys = ["rain", "wind", "moon", "sky"];
+    const crowdedFolder = join(crowdedRoot, "custom-widgets", designId);
+    mkdirSync(crowdedFolder, { recursive: true });
+    for (const key of crowdedKeys) writeFileSync(join(crowdedFolder, `${key}.png`), skyBytes);
+    const crowdedPictures = crowdedKeys.map((key) => ({
+      key,
+      type: "image/png",
+      bytes: skyBytes.byteLength,
+      hash: skyHash,
+    }));
+    const crowdedStored = customWidgetStore
+      .all()
+      .map((widget) =>
+        widget.id === designId
+          ? {
+              ...widget,
+              body: { layout: "design", design: { ...pictureDesign("moon", "wind"), pictures: crowdedPictures } },
+            }
+          : widget,
+      );
+    writeFileSync(crowdedPath, JSON.stringify({ version: 1, revision: 9, widgets: crowdedStored }));
+    const loadCrowded = async () => {
+      const loaded = new CustomWidgetStore(crowdedPath);
+      await Effect.runPromise(loaded.initialize());
+      return loaded;
+    };
+    const crowded = await loadCrowded();
+    const sentCrowded = decodeCustomWidgetSnapshot(JSON.parse(JSON.stringify(crowded.phoneSnapshot(() => true))));
+    const sentDesign = sentCrowded.widgets.find((widget) => widget.id === designId)?.body;
+    const crowdedList = await tool({ action: "list" }, [bobId], false, crowded);
+    const crowdedPreview = await tool({ action: "preview", widgetId: designId }, [bobId], false, crowded);
+    const crowdedValues = await tool(
+      { action: "values", widgetId: designId, values: { temp: "20°" } },
+      [bobId],
+      false,
+      crowded,
+    );
+    await Effect.runPromiseExit(crowded.update(designId, { name: "Crowded" }));
+    const reloaded = await loadCrowded();
+    const keptCrowded = reloaded.find(designId);
+    check(
+      "a widget that was saved with more than two pictures stays complete on the host after a restart, and the phone gets all widgets with two of its pictures, the background first",
+      crowdedStored.length > 1 &&
+        sentCrowded.widgets.length === crowdedStored.length &&
+        sentDesign?.layout === "design" &&
+        isDeepStrictEqual(
+          sentDesign.design.pictures?.map((picture) => picture.key),
+          ["sky", "moon"],
+        ) &&
+        reloaded.all().length === crowdedStored.length &&
+        keptCrowded?.name === "Crowded" &&
+        keptCrowded.body.layout === "design" &&
+        isDeepStrictEqual(keptCrowded.body.design.pictures, crowdedPictures) &&
+        crowdedKeys.every((key) => existsSync(join(crowdedFolder, `${key}.png`))) &&
+        readdirSync(crowdedRoot).every((name) => !name.includes(".corrupt-")),
+      [sentCrowded.widgets.length, crowdedStored.length, sentDesign, keptCrowded, readdirSync(crowdedRoot)],
+    );
+
+    const listedCrowded = list(field(crowdedList.result, "widgets")).find(
+      (widget) => field(widget, "widgetId") === designId,
+    );
+    check(
+      "the agent of a widget with more than two pictures lists them all, sees it with the problem in preview, and still changes its values",
+      isDeepStrictEqual(
+        list(field(listedCrowded, "design", "pictures")).map((picture) => field(picture, "key")),
+        crowdedKeys,
+      ) &&
+        crowdedPreview.success &&
+        crowdedPreview.images === 2 &&
+        JSON.stringify(field(crowdedPreview.result, "problems")).includes("at most 2 pictures") &&
+        crowdedValues.success,
+      [crowdedList, crowdedPreview, crowdedValues],
     );
 
     const plainDesign = {
