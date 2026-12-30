@@ -4,7 +4,8 @@ const EXTRA_COPIES_LENGTH = 100;
 const EXTRA_REPEATED_LETTERS = 10;
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 const LETTER = /\p{L}/u;
-const WORD_GAP = /[\s、，。！？]/u;
+const WORD_GAP = /[\s、，。！？\p{Ps}\p{Pe}]/u;
+const OPENING_MARKS = /[^\s、，。！？\p{Pe}\p{Pf}]*$/u;
 const SENTENCE_GAP = /[.!?…。！？]/u;
 
 interface Letter {
@@ -33,11 +34,20 @@ function withoutExtraCopies(text: string): string {
   const run = longestRun(letters);
   if (!run) return text;
   const { first, after, period } = run;
+  if (first === 0 && after === letters.length) return "";
   const from = first === 0 ? 0 : endOfFirstCopy(letters, first + period, period);
-  if (after === letters.length) return text.slice(0, letters[from]?.start).trimEnd();
+  const beforeCut = text.slice(0, copyStart(letters[from]));
+  if (after === letters.length) return beforeCut.trimEnd();
   const extraCopies = Math.floor((after - from) / period) - 1;
-  const to = from + extraCopies * period;
-  return text.slice(0, letters[from]?.start) + text.slice(letters[to]?.start);
+  const next = letters[from + extraCopies * period];
+  const cutsInsideWord = from > 0 && !WORD_GAP.test(letters[from]?.gap ?? "") && WORD_GAP.test(next?.gap ?? "");
+  const afterCut = text.slice(cutsInsideWord && next ? next.start - next.gap.length : copyStart(next));
+  return beforeCut + afterCut;
+}
+
+function copyStart(letter: Letter | undefined): number {
+  if (!letter) return 0;
+  return letter.start - (OPENING_MARKS.exec(letter.gap)?.[0].length ?? 0);
 }
 
 function lettersOf(text: string): Letter[] {
