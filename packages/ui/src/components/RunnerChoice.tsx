@@ -1,12 +1,14 @@
-import { type ChatRunner, HOME_COMPUTER, type RunnerSummary } from "@openbot/contracts/ipc";
+import { type ChatRunner, HOME_COMPUTER, type RunnerLook, type RunnerSummary } from "@openbot/contracts/ipc";
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Text } from "@openbot/ui";
 import { createMemo, Show } from "solid-js";
 import { useText } from "../text";
+import { RunnerIcon, shownRunnerIcon } from "./RunnerIcon";
 
 export interface RunnerChoiceView {
   agentName: string;
   state: ChatRunner;
   runners: readonly RunnerSummary[];
+  looks: readonly RunnerLook[];
   onOpen: () => void;
   onChoose: (runnerId: string) => void;
   onMakeDefault: () => void;
@@ -31,6 +33,7 @@ function runnerName(state: ChatRunner, removed: string): string {
 export function RunnerChoice(props: { view: RunnerChoiceView }) {
   const { t, sourceText } = useText();
   const state = () => props.view.state;
+  const iconOf = (id: string) => shownRunnerIcon(id, props.view.looks.find((look) => look.id === id)?.icon);
   const chosen = createMemo(() => state().runnerId ?? HOME_COMPUTER);
   const status = (runner: RunnerSummary) => {
     if (!runner.online) return t("composer.runner.offline");
@@ -75,6 +78,7 @@ export function RunnerChoice(props: { view: RunnerChoiceView }) {
         }}
         itemComponent={(item) => (
           <SelectItem item={item.item} class="provider-model-runner-item">
+            <RunnerIcon icon={iconOf(item.item.rawValue.id)} />
             <span class="provider-model-runner-name">{item.item.rawValue.name}</span>
             <Show when={item.item.rawValue.status}>
               {(text) => (
@@ -87,7 +91,14 @@ export function RunnerChoice(props: { view: RunnerChoiceView }) {
         )}
       >
         <SelectTrigger size="sm" aria-label={t("composer.runner.menu")}>
-          <SelectValue<RunnerOption>>{(selected) => selected.selectedOption()?.name}</SelectValue>
+          <SelectValue<RunnerOption>>
+            {(selected) => (
+              <span class="provider-model-runner-value">
+                <RunnerIcon icon={iconOf(selected.selectedOption()?.id ?? HOME_COMPUTER)} />
+                <span class="provider-model-runner-name">{selected.selectedOption()?.name}</span>
+              </span>
+            )}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent class="provider-model-effort-content provider-model-runner-content" />
       </Select>

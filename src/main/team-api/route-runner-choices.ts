@@ -1,4 +1,11 @@
-import type { ChatRunner, ChooseRunnerInput, RunnerChat, RunnerSharing, RunnerSummary } from "@openbot/contracts/ipc";
+import type {
+  ChatRunner,
+  ChooseRunnerInput,
+  RunnerChat,
+  RunnerLook,
+  RunnerSharing,
+  RunnerSummary,
+} from "@openbot/contracts/ipc";
 import {
   decodeChooseRunner,
   decodeRunnerChat,
@@ -16,6 +23,7 @@ export interface TeamApiRunnerChoices {
   list(): Promise<RunnerSummary[]>;
   read(chat: RunnerChat): ChatRunner;
   choose(input: ChooseRunnerInput): Promise<ChatRunner>;
+  looks(): RunnerLook[];
 }
 
 export interface TeamApiRunnerSharing {
@@ -50,6 +58,7 @@ export async function routeRunnerChoices(
     return json(200, { chat: choices?.read(chat) ?? null });
   }
   if (url.pathname === RUNNER_CHOICES_ROUTES.list) return json(200, { runners: (await choices?.list()) ?? [] });
+  if (url.pathname === RUNNER_CHOICES_ROUTES.looks) return json(200, { looks: choices?.looks() ?? [] });
   if (!choices) throw new HttpError(400, sourceText("error.runner.choicesUnsupported"));
   return json(200, await choices.choose(validInput(decodeChooseRunner, body, invalid)));
 }

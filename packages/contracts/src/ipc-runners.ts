@@ -11,6 +11,42 @@ export type RunnerSummary = {
   providers: RunnerProviderId[];
 };
 
+export const RUNNER_ICONS = [
+  "laptop",
+  "desktop",
+  "server",
+  "chip",
+  "drive",
+  "network",
+  "cloud",
+  "globe",
+  "terminal",
+  "building",
+  "briefcase",
+  "store",
+  "gamepad",
+  "lab",
+  "brain",
+  "bot",
+  "flame",
+  "star",
+  "crown",
+  "moon",
+] as const;
+export type RunnerIconName = (typeof RUNNER_ICONS)[number];
+export type RunnerPicture = `data:image/${string}`;
+
+export type SaveRunnerLookInput = {
+  id: string;
+  name: string | null;
+  icon: RunnerIconName | RunnerPicture | null;
+};
+
+export type RunnerLook = SaveRunnerLookInput & { originalName: string };
+
+export const RUNNER_NAME_CHARACTERS = 60;
+export const RUNNER_PICTURE_CHARACTERS = 32_768;
+
 export type RunnerChat = {
   agentId: string;
   taskId: string | null;

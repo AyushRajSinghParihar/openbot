@@ -15,7 +15,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { HOME_COMPUTER } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
+import { decodeRunnerLooks, decodeSaveRunnerLook } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import { decodeRunnerListFilesAnswer, RUNNER_CODECS, RUNNER_ROUTES } from "@openbot/contracts/team-protocol/runner-v1";
 import { Effect } from "effect";
 import { FolderSync } from "../src/backend/runners/folder-sync";
@@ -1051,7 +1053,49 @@ async function files(): Promise<void> {
   );
 }
 
+async function looks(): Promise<void> {
+  const { store, service } = await world.home(newLink());
+  const [home, runner] = service.looks();
+  const picture = "data:image/webp;base64,UklGRg==";
+  await run(store.setLook(decodeSaveRunnerLook({ id: HOME_COMPUTER, name: null, icon: picture })));
+  await run(store.setLook(decodeSaveRunnerLook({ id: RUNNER_ID, name: "  Big\n  box ", icon: "gamepad" })));
+  const { service: later, store: laterStore } = await world.home(newLink());
+  const states = await run(later.states());
+  check(
+    "a computer keeps its new name and icon after a restart",
+    later.name(RUNNER_ID) === "Big box" &&
+      states.find(({ id }) => id === RUNNER_ID)?.name === "Big box" &&
+      later.looks()[1]?.icon === "gamepad" &&
+      later.looks()[0]?.icon === picture,
+    later.looks(),
+  );
+  check(
+    "the original names stay known",
+    later.looks()[0]?.originalName === home?.originalName && later.looks()[1]?.originalName === runner?.originalName,
+    later.looks(),
+  );
+  check("the owner's apps can read the names and icons", decodeRunnerLooks({ looks: later.looks() }).looks.length > 1);
+  await run(laterStore.setLook({ id: RUNNER_ID, name: null, icon: null }));
+  check("an empty name gives the original name", later.name(RUNNER_ID) === runner?.originalName, later.looks());
+  const refused = [
+    "rocket",
+    "https://example.com/a.png",
+    "data:image/svg+xml;base64,PHN2Zz4=",
+    'data:image/png;base64,"onerror=',
+    `data:image/png;base64,${"A".repeat(40_000)}`,
+  ].filter((icon) => {
+    try {
+      decodeSaveRunnerLook({ id: RUNNER_ID, name: null, icon });
+      return false;
+    } catch {
+      return true;
+    }
+  });
+  check("only a known icon or a small picture is accepted", refused.length === 5, refused);
+}
+
 await files().catch((error: unknown) => check("files finishes", false, String(error)));
+await looks().catch((error: unknown) => check("looks finishes", false, String(error)));
 await world.close();
 rmSync(claudeDirectory, { recursive: true });
 report("files");

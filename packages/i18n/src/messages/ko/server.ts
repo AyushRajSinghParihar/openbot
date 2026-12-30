@@ -1010,4 +1010,7 @@ export const messages = {
   "server.settings.sharingInstall": "OpenBot 설치",
   "server.settings.sharingSignedOut": "{address}에 OpenBot이 있지만 내 계정으로 로그인되어 있지 않습니다.",
   "server.settings.sharingSignIn": "로그인",
+  "server.settings.sharingEditComputer": "{name} 편집",
+  "server.settings.sharingIconOption": "아이콘 {number}",
+  "server.settings.sharingLookFailed": "컴퓨터를 저장할 수 없습니다.",
 } as const satisfies PartialTranslation<typeof source>;

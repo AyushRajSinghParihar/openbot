@@ -1,12 +1,15 @@
-import type {
-  OpenBotDesktopApi,
-  RunnerSharing,
-  RunnerSshAdded,
-  RunnerSshHost,
-  RunnerSshProgress,
-  RunnerSshRoute,
-  RunnerSshStage,
-  RunnerSummary,
+import {
+  HOME_COMPUTER,
+  type OpenBotDesktopApi,
+  type RunnerLook,
+  type RunnerSharing,
+  type RunnerSshAdded,
+  type RunnerSshHost,
+  type RunnerSshProgress,
+  type RunnerSshRoute,
+  type RunnerSshStage,
+  type RunnerSummary,
+  type SaveRunnerLookInput,
 } from "@openbot/contracts/ipc";
 import { RUNNER_CAPABILITY } from "@openbot/contracts/team-protocol/runner-v1";
 import type { AppTextKey } from "@openbot/i18n";
@@ -28,6 +31,7 @@ import {
   ItemContent,
   ItemDescription,
   ItemGroup,
+  ItemMedia,
   ItemTitle,
   Plus,
   Server,
@@ -36,6 +40,8 @@ import {
   Text,
   X,
 } from "@openbot/ui";
+import { RunnerIcon, shownRunnerIcon } from "@openbot/ui/components/RunnerIcon";
+import { RunnerLookEditor } from "@openbot/ui/features/servers/RunnerLookEditor";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createStore, For, onCleanup, Show, untrack } from "solid-js";
@@ -53,8 +59,10 @@ export type ServerRunnerCalls = Pick<
   | "disconnectSsh"
   | "getSharing"
   | "list"
+  | "looks"
   | "onChanged"
   | "onSshProgress"
+  | "saveLook"
   | "setSharing"
   | "sshHosts"
   | "sshRoutes"
@@ -76,6 +84,7 @@ interface SharingState {
   sharing: RunnerSharing | null;
   routes: RunnerSshRoute[];
   computers: RunnerSummary[];
+  looks: RunnerLook[];
   adding: boolean;
   hosts: RunnerSshHost[];
   host: string;
@@ -90,6 +99,7 @@ const newState = (): SharingState => ({
   sharing: null,
   routes: [],
   computers: [],
+  looks: [],
   adding: false,
   hosts: [],
   host: "",
@@ -176,6 +186,16 @@ export function createServerSharingSection(
           },
           () => undefined,
         );
+        if (untrack(local))
+          void calls.looks(serverId).then(
+            (looks) => {
+              if (!current) return;
+              setState((draft) => {
+                draft.looks = looks;
+              });
+            },
+            () => undefined,
+          );
         void Promise.all([calls.sshRoutes(), untrack(local) ? calls.list(serverId) : []]).then(
           ([routes, computers]) => {
             if (!current) return;
@@ -209,6 +229,14 @@ export function createServerSharingSection(
       setState((draft) => {
         draft.sharing = saved;
       });
+    });
+  }
+
+  async function saveLook(look: SaveRunnerLookInput): Promise<void> {
+    const looks = await props.runner?.saveLook(look);
+    if (!looks) return;
+    setState((draft) => {
+      draft.looks = looks;
     });
   }
 
@@ -270,7 +298,10 @@ export function createServerSharingSection(
     }
   }
 
+  const lookOf = (serverId: string) => state.looks.find((look) => look.id === serverId);
   const nameOf = (serverId: string) =>
+    lookOf(serverId)?.name ??
+    lookOf(serverId)?.originalName ??
     state.computers.find((computer) => computer.id === serverId)?.name ??
     state.routes.find((route) => route.serverId === serverId)?.address ??
     "";
@@ -343,6 +374,18 @@ export function createServerSharingSection(
     );
   }
 
+  function ComputerIcon(props: { id: string }) {
+    return (
+      <ItemMedia class="server-sharing-icon">
+        <RunnerIcon icon={shownRunnerIcon(props.id, lookOf(props.id)?.icon)} />
+      </ItemMedia>
+    );
+  }
+
+  function EditLook(props: { id: string }) {
+    return <Show when={lookOf(props.id)}>{(look) => <RunnerLookEditor look={look()} onSave={saveLook} />}</Show>;
+  }
+
   function Computers() {
     return (
       <SettingsSection
@@ -355,6 +398,18 @@ export function createServerSharingSection(
         }
       >
         <ItemGroup class="settings-modal-card">
+          <Show when={lookOf(HOME_COMPUTER)}>
+            <Item>
+              <ComputerIcon id={HOME_COMPUTER} />
+              <ItemContent>
+                <ItemTitle>{nameOf(HOME_COMPUTER)}</ItemTitle>
+                <ItemDescription>{t("app.host.thisComputer")}</ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <EditLook id={HOME_COMPUTER} />
+              </ItemActions>
+            </Item>
+          </Show>
           <For
             each={computerIds()}
             fallback={
@@ -367,12 +422,14 @@ export function createServerSharingSection(
           >
             {(serverId) => (
               <Item>
+                <ComputerIcon id={serverId} />
                 <ItemContent>
                   <ItemTitle>{nameOf(serverId)}</ItemTitle>
                   <ItemDescription>{computerStatus(serverId)}</ItemDescription>
                 </ItemContent>
-                <Show when={state.routes.some((route) => route.serverId === serverId)}>
-                  <ItemActions>
+                <ItemActions>
+                  <EditLook id={serverId} />
+                  <Show when={state.routes.some((route) => route.serverId === serverId)}>
                     <Button
                       variant="secondary"
                       size="sm"
@@ -382,8 +439,8 @@ export function createServerSharingSection(
                     >
                       {t("server.settings.runnerSshRemove")}
                     </Button>
-                  </ItemActions>
-                </Show>
+                  </Show>
+                </ItemActions>
               </Item>
             )}
           </For>

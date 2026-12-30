@@ -1743,6 +1743,7 @@ async function ownerOnlyChoices(): Promise<void> {
       {
         choices: {
           list: () => Promise.resolve([]),
+          looks: () => [],
           read: () => {
             asked.push(role);
             return chat;

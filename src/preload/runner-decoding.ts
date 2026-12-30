@@ -1,6 +1,7 @@
 import {
   type ChatRunner,
   RUNNER_SSH_STAGES,
+  type RunnerLook,
   type RunnerSharing,
   type RunnerSshAdded,
   type RunnerSshHost,
@@ -9,6 +10,7 @@ import {
   type RunnerSummary,
 } from "@openbot/contracts/ipc";
 import { isBoolean, isDynamicRecord, isNumber, isOneOf, isString } from "@openbot/contracts/runtime-values";
+import { decodeRunnerLooks } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import { RUNNER_PROVIDERS } from "@openbot/contracts/team-protocol/runner-v1";
 
 function invalid(): never {
@@ -60,6 +62,10 @@ export function decodeChatRunner(value: unknown): ChatRunner | null {
         : null,
     problem: textOrNull(value.problem),
   };
+}
+
+export function decodeRunnerLookList(value: unknown): RunnerLook[] {
+  return decodeRunnerLooks({ looks: value }).looks;
 }
 
 export function decodeRunnerSharing(value: unknown): RunnerSharing | null {

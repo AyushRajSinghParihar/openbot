@@ -3,6 +3,7 @@ import {
   HOME_COMPUTER,
   LOCAL_SERVER_ID,
   type OpenBotDesktopApi,
+  type RunnerLook,
   type RunnerSummary,
   type ServerSummary,
 } from "@openbot/contracts/ipc";
@@ -15,7 +16,10 @@ const REMOTE_STATE_POLL_MS = 5_000;
 const POLLS_PER_LIST = 6;
 const LIST_AGAIN_MS = 1_000;
 
-export type ChatRunnerCalls = Pick<OpenBotDesktopApi["runners"], "list" | "readChat" | "choose" | "onChanged">;
+export type ChatRunnerCalls = Pick<
+  OpenBotDesktopApi["runners"],
+  "list" | "looks" | "readChat" | "choose" | "onChanged"
+>;
 
 export function mayChooseRunner(server: Pick<ServerSummary, "kind" | "role"> | undefined): boolean {
   return server === undefined || server.kind === "local" || server.role === "owner";
@@ -39,6 +43,7 @@ export function createChatRunner(input: () => RunnerChat | undefined): () => Run
   const { t, errorMessage } = useText();
   const [state, setState] = createSignal<ChatRunner | null>(null);
   const [runners, setRunners] = createSignal<readonly RunnerSummary[]>([]);
+  const [looks, setLooks] = createSignal<readonly RunnerLook[]>([]);
   const chat = createMemo(input, { equals: sameChat });
   let refresh = (): void => undefined;
 
@@ -61,6 +66,12 @@ export function createChatRunner(input: () => RunnerChat | undefined): () => Run
       calls.list(serverId).then(
         (next) => {
           if (current) setRunners(next);
+        },
+        () => undefined,
+      );
+      calls.looks(serverId).then(
+        (next) => {
+          if (current) setLooks(next);
         },
         () => undefined,
       );
@@ -119,6 +130,7 @@ export function createChatRunner(input: () => RunnerChat | undefined): () => Run
       agentName,
       state: current,
       runners: runners(),
+      looks: looks(),
       onOpen: () => refresh(),
       onChoose: (runnerId) => choose("chat", runnerId === (current.agentRunnerId ?? HOME_COMPUTER) ? null : runnerId),
       onMakeDefault: () => choose("agent", current.runnerId),

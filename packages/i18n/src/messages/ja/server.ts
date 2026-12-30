@@ -991,4 +991,7 @@ export const messages = {
   "server.settings.sharingInstall": "OpenBot をインストール",
   "server.settings.sharingSignedOut": "{address} に OpenBot はありますが、あなたのアカウントにサインインしていません。",
   "server.settings.sharingSignIn": "サインイン",
+  "server.settings.sharingEditComputer": "{name} を編集",
+  "server.settings.sharingIconOption": "アイコン {number}",
+  "server.settings.sharingLookFailed": "コンピュータを保存できませんでした。",
 } as const satisfies PartialTranslation<typeof source>;

@@ -992,4 +992,7 @@ export const messages = {
   "server.settings.sharingInstall": "安裝 OpenBot",
   "server.settings.sharingSignedOut": "{address} 上有 OpenBot，但未登入你的帳號。",
   "server.settings.sharingSignIn": "登入",
+  "server.settings.sharingEditComputer": "編輯 {name}",
+  "server.settings.sharingIconOption": "圖示 {number}",
+  "server.settings.sharingLookFailed": "無法儲存這台電腦。",
 } as const satisfies PartialTranslation<typeof source>;

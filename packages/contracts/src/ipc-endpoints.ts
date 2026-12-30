@@ -719,12 +719,14 @@ import type {
   ChooseRunnerInput,
   ConnectRunnerSshInput,
   RunnerChat,
+  RunnerLook,
   RunnerSharing,
   RunnerSshAdded,
   RunnerSshHost,
   RunnerSshProgress,
   RunnerSshRoute,
   RunnerSummary,
+  SaveRunnerLookInput,
 } from "./ipc-runners";
 import type {
   ScreenAskChat,
@@ -1806,6 +1808,8 @@ export const IPC_ENDPOINTS = {
     list: scopedQuery<RunnerSummary[]>()("runners:list"),
     readChat: scopedRequest<RunnerChat, ChatRunner | null>()("runners:read-chat"),
     choose: scopedRequest<ChooseRunnerInput, ChatRunner>()("runners:choose"),
+    looks: scopedQuery<RunnerLook[]>()("runners:looks"),
+    saveLook: request<SaveRunnerLookInput, RunnerLook[]>()("runners:save-look"),
     getSharing: scopedQuery<RunnerSharing | null, "required">()("runners:get-sharing"),
     setSharing: scopedRequest<RunnerSharing, RunnerSharing, "required">()("runners:set-sharing"),
     changed: event<undefined>()("runners:changed"),

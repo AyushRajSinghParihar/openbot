@@ -779,3 +779,7 @@
 .server-sharing-detail {
   overflow-wrap: anywhere;
 }
+
+.server-sharing-icon {
+  --runner-icon-size: 24px;
+}

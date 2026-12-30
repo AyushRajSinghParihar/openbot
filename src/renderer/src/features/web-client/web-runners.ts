@@ -2,6 +2,7 @@ import {
   decodeChatRunner,
   decodeChatRunnerReply,
   decodeRunnerList,
+  decodeRunnerLooks,
   RUNNER_CHOICES_ROUTES,
 } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import type { TeamApiRequest } from "@openbot/team-client/team-api-requests";
@@ -18,6 +19,7 @@ export function webRunnerCalls(request: () => TeamApiRequest): ChatRunnerCalls {
       for (const listener of listeners) listener();
       return chosen;
     },
+    looks: async () => (await request()("POST", RUNNER_CHOICES_ROUTES.looks, decodeRunnerLooks, {})).looks,
     onChanged: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

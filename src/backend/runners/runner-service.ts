@@ -1,7 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join, posix, relative, sep } from "node:path";
-import { type AgentProviderId, type AgentSummary, agentProviderName } from "@openbot/contracts/ipc";
+import {
+  type AgentProviderId,
+  type AgentSummary,
+  agentProviderName,
+  HOME_COMPUTER,
+  type RunnerLook,
+} from "@openbot/contracts/ipc";
 import { isOneOf } from "@openbot/contracts/runtime-values";
 import {
   decodeRunnerOpenAnswer,
@@ -109,6 +115,7 @@ function runsOnRunners(provider: AgentProviderId): provider is RunnerProviderId 
 export class RunnerService {
   readonly store: RunnerStore;
   readonly #computers: RunnerComputers;
+  readonly #originals: RunnerComputers["list"];
   readonly #openbotRoot: string;
   readonly #userDataPath: string;
   readonly #homeName: () => string;
@@ -140,7 +147,15 @@ export class RunnerService {
 
   constructor(options: RunnerServiceOptions) {
     this.store = options.store;
-    this.#computers = options.computers;
+    this.#originals = () => options.computers.list();
+    this.#computers = {
+      ...options.computers,
+      list: () =>
+        this.#originals().map((computer) => ({
+          ...computer,
+          name: this.store.look(computer.id).name ?? computer.name,
+        })),
+    };
     this.#openbotRoot = options.openbotRoot;
     this.#userDataPath = options.userDataPath;
     this.#homeName = options.homeName;
@@ -186,7 +201,14 @@ export class RunnerService {
   }
 
   homeName(): string {
-    return this.#homeName();
+    return this.store.look(HOME_COMPUTER).name ?? this.#homeName();
+  }
+
+  looks(): RunnerLook[] {
+    return [{ id: HOME_COMPUTER, name: this.#homeName() }, ...this.#originals()].map(({ id, name }) => ({
+      ...this.store.look(id),
+      originalName: name,
+    }));
   }
 
   name(runnerId: string): string | null {

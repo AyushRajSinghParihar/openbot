@@ -110,6 +110,11 @@ channel itself, such as a gap in the events, is a lost link.
   `~/.ssh/config` and `known_hosts`; they stay on this computer. `runners.addOverSsh` with `install: false` looks for a server of
   the account at that address and connects it. When there is none, it only reports that OpenBot is not installed or
   not signed in, and changes nothing there. The user can then start the install.
+- **Names and icons** (`RunnerLookEditor.tsx`): the owner can give each computer, also this one, a name and an
+  icon: one of the 20 in `RUNNER_ICONS`, or an image that the app makes 128 px wide or smaller (32 KB of text at most).
+  `RunnerStore` keeps them on the home computer, and `RunnerService` uses the name everywhere: the picker, the errors, the
+  instructions of the agent and the names of conflict copies. The other computer does not get them. Clients
+  of the home read them with `/v1/runners/looks`. Only the home app changes them, because its settings hold the list.
 - **Install** (`ssh-install.ts`): "New server on another computer" can run
   `scripts/install-server.sh` over SSH, as root or with `sudo -n`. The one-time server claim goes in the
   input, never in an argument. OpenBot then finds the new server, turns on "Use as a runner" and connects.

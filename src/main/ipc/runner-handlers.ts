@@ -12,7 +12,9 @@ import {
   decodeChooseRunner,
   decodeRunnerChat,
   decodeRunnerList,
+  decodeRunnerLooks,
   decodeRunnerSharing,
+  decodeSaveRunnerLook,
   RUNNER_CHOICES_ROUTES,
   RUNNER_SHARING_ROUTES,
 } from "@openbot/contracts/team-protocol/runner-choices-v1";
@@ -21,6 +23,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { runCauseEffect } from "../../backend/effect-boundary";
 import type { ResponseDecoder } from "../remote-host-decoding";
 import type { RemoteServerManager } from "../remote-server-manager";
+import type { RunnerChoices } from "../runner-services";
 import type { RunnerSsh } from "../runner-ssh/runner-ssh";
 import { readSshHosts } from "../runner-ssh/ssh-hosts";
 import type { TeamApiRunnerChoices, TeamApiRunnerSharing } from "../team-api/route-runner-choices";
@@ -29,7 +32,7 @@ import { scopedHandler, scopedQueryHandler } from "./scoped-handler";
 import { isObject } from "./validation";
 
 export interface RunnerIpcDependencies {
-  choices: TeamApiRunnerChoices | null;
+  choices: RunnerChoices | null;
   sharing: TeamApiRunnerSharing;
   ssh: Pick<RunnerSsh, "add" | "cancelAdd" | "connect" | "disconnect" | "list"> | null;
   runnerChanged: (runnerId: string) => void;
@@ -100,6 +103,15 @@ export function runnerIpcHandlers({
           },
         },
       ),
+      looks: scopedQueryHandler({
+        local: () => choices?.looks() ?? [],
+        remote: async (serverId) =>
+          serves(serverId) ? (await post(serverId, RUNNER_CHOICES_ROUTES.looks, decodeRunnerLooks, {})).looks : [],
+      }),
+      saveLook: payloadHandler(decodeSaveRunnerLook, (look) => {
+        if (!choices) throw new Error(sourceText("error.runner.choicesUnsupported"));
+        return choices.saveLook(look);
+      }),
       getSharing: scopedQueryHandler<RunnerSharing | null>({
         local: () => sharing.read(),
         remote: (serverId) =>

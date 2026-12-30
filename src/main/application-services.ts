@@ -638,6 +638,7 @@ import { RunnerDoor } from "./runner-door";
 import {
   createRunnerChoices,
   createRunnerSharing,
+  type RunnerChoices,
   runnerComputers,
   runnerInstallScript,
   runnerSshServers,
@@ -688,7 +689,7 @@ import { AGENT_CERTIFICATES_FILE, agentCertificateEnvironment } from "./system-c
 import { createSystemCliTracker } from "./system-cli-tracker";
 import { mcpSignInSharedWithOthers } from "./team-api/mcp-member-access";
 import type { TeamApiGeminiLiveVoice } from "./team-api/route-gemini-live-voice";
-import type { TeamApiRunnerChoices, TeamApiRunnerSharing } from "./team-api/route-runner-choices";
+import type { TeamApiRunnerSharing } from "./team-api/route-runner-choices";
 import { LEGACY_TEAM_STORE_FILE, TEAM_STORE_FILE, TeamStore } from "./team-store";
 import { TeamWebRtcBridge } from "./team-webrtc-bridge";
 import { TeamWebRtcClientTransport } from "./team-webrtc-client-transport";
@@ -1017,7 +1018,7 @@ export interface ApplicationServices extends RemoteSessionServices {
   githubConnector: GitHubConnectorService;
   linkAccount: LinkAccountService;
   nearWallet: NearWalletService;
-  runnerChoices: TeamApiRunnerChoices | null;
+  runnerChoices: RunnerChoices | null;
   runnerSharing: TeamApiRunnerSharing;
   runnerSsh: RunnerSsh | null;
   onRunnersChanged: (listener: () => void) => () => void;

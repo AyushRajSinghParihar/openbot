@@ -1147,4 +1147,7 @@ export const messages = defineMessages("server", {
   "server.settings.sharingInstall": "Install OpenBot",
   "server.settings.sharingSignedOut": "OpenBot is on {address}, but it is not signed in to your account.",
   "server.settings.sharingSignIn": "Sign it in",
+  "server.settings.sharingEditComputer": "Edit {name}",
+  "server.settings.sharingIconOption": "Icon {number}",
+  "server.settings.sharingLookFailed": "Could not save the computer.",
 });

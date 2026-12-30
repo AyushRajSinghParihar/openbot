@@ -1076,4 +1076,7 @@ export const messages = {
   "server.settings.sharingInstall": "התקנת OpenBot",
   "server.settings.sharingSignedOut": "OpenBot נמצא ב-{address}, אבל הוא לא מחובר לחשבון שלך.",
   "server.settings.sharingSignIn": "כניסה",
+  "server.settings.sharingEditComputer": "עריכת {name}",
+  "server.settings.sharingIconOption": "סמל {number}",
+  "server.settings.sharingLookFailed": "לא ניתן היה לשמור את המחשב.",
 } as const satisfies PartialTranslation<typeof source>;

@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
-import { HOME_COMPUTER } from "@openbot/contracts/ipc";
+import { HOME_COMPUTER, type SaveRunnerLookInput } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isBoolean, isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
+import { decodeSaveRunnerLook } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import { Effect, Semaphore } from "effect";
 import { writeJsonFileAtomically } from "../atomic-json-file";
 import { storedIO, toStoredStateFailure } from "../stored-state-effects";
@@ -20,6 +21,7 @@ interface RunnerRecords {
   forgottenSessions: Map<string, string>;
   doorPort: number | null;
   doors: Map<string, RunnerDoorKey>;
+  looks: Map<string, SaveRunnerLookInput>;
 }
 
 export interface RunnerDoorKey {
@@ -44,7 +46,21 @@ function decodeRecords(file: DynamicRecord): RunnerRecords {
     forgottenSessions: decodeChoices(file.forgottenSessions ?? {}),
     doorPort: isNumber(file.doorPort) ? file.doorPort : null,
     doors: decodeDoors(file.doors),
+    looks: decodeLooks(file.looks),
   };
+}
+
+function decodeLooks(value: unknown): Map<string, SaveRunnerLookInput> {
+  return new Map(
+    (Array.isArray(value) ? value : []).flatMap((entry: unknown) => {
+      try {
+        const look = decodeSaveRunnerLook(entry);
+        return [[look.id, look] as const];
+      } catch {
+        return [];
+      }
+    }),
+  );
 }
 
 function decodeDoors(value: unknown): Map<string, RunnerDoorKey> {
@@ -79,6 +95,7 @@ export class RunnerStore {
     forgottenSessions: new Map(),
     doorPort: null,
     doors: new Map(),
+    looks: new Map(),
   };
   readonly #writes = Semaphore.makeUnsafe(1);
   readonly #listeners = new Set<() => void>();
@@ -144,6 +161,16 @@ export class RunnerStore {
   runnerFor(agentId: string, threadId: string | null): string | null {
     const own = threadId === null ? null : this.#threadChoice(threadId);
     return own === HOME_COMPUTER ? null : (own ?? this.agentRunner(agentId));
+  }
+
+  look(computerId: string): SaveRunnerLookInput {
+    return this.#records.looks.get(computerId) ?? { id: computerId, name: null, icon: null };
+  }
+
+  setLook(look: SaveRunnerLookInput) {
+    if (look.name === null && look.icon === null) this.#records.looks.delete(look.id);
+    else this.#records.looks.set(look.id, look);
+    return this.#changed();
   }
 
   setAgent(agentId: string, runnerId: string | null) {
@@ -227,7 +254,8 @@ export class RunnerStore {
     return this.#writes
       .withPermit(
         Effect.suspend(() => {
-          const { homeId, enabled, agents, threads, sessions, forgottenSessions, doorPort, doors } = this.#records;
+          const { homeId, enabled, agents, threads, sessions, forgottenSessions, doorPort, doors, looks } =
+            this.#records;
           return writeJsonFileAtomically(this.#writePath, {
             version: 1,
             homeId,
@@ -238,6 +266,7 @@ export class RunnerStore {
             forgottenSessions: Object.fromEntries(forgottenSessions),
             doorPort,
             doors: Object.fromEntries(doors),
+            looks: [...looks.values()],
           });
         }),
       )

@@ -474,6 +474,7 @@ import {
 import {
   decodeChatRunner,
   decodeChosenRunner,
+  decodeRunnerLookList,
   decodeRunnerSharing,
   decodeRunnerSshAdded,
   decodeRunnerSshHosts,
@@ -1442,6 +1443,8 @@ const openbotApi: OpenBotDesktopApi = {
     list: decodeRunnerSummaries,
     readChat: decodeChatRunner,
     choose: decodeChosenRunner,
+    looks: decodeRunnerLookList,
+    saveLook: decodeRunnerLookList,
     getSharing: decodeRunnerSharing,
     setSharing: decodeSavedRunnerSharing,
     changed: decodeVoid,

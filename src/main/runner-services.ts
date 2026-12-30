@@ -1,5 +1,12 @@
 import { INSTALL_SERVER_SCRIPT_URL } from "@openbot/contracts/hosted-servers";
-import type { ChatRunner, ChooseRunnerInput, RunnerChat, ServerSummary } from "@openbot/contracts/ipc";
+import type {
+  ChatRunner,
+  ChooseRunnerInput,
+  RunnerChat,
+  RunnerLook,
+  SaveRunnerLookInput,
+  ServerSummary,
+} from "@openbot/contracts/ipc";
 import { RUNNER_CAPABILITY } from "@openbot/contracts/team-protocol/runner-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
@@ -146,7 +153,11 @@ interface RunnerChoicesOptions {
   agents: Pick<AgentService, "chooseRunner" | "runnerThreadId" | "awaitsRunner">;
 }
 
-export function createRunnerChoices({ runners, agents }: RunnerChoicesOptions): TeamApiRunnerChoices {
+export interface RunnerChoices extends TeamApiRunnerChoices {
+  saveLook(look: SaveRunnerLookInput): Promise<RunnerLook[]>;
+}
+
+export function createRunnerChoices({ runners, agents }: RunnerChoicesOptions): RunnerChoices {
   const read = ({ agentId, taskId }: RunnerChat): ChatRunner => {
     const threadId = agents.runnerThreadId(agentId, taskId);
     const runnerId = runners.store.runnerFor(agentId, threadId);
@@ -172,6 +183,11 @@ export function createRunnerChoices({ runners, agents }: RunnerChoicesOptions): 
     choose: async (input: ChooseRunnerInput) => {
       await runCauseEffect(agents.chooseRunner(input));
       return read(input);
+    },
+    looks: () => runners.looks(),
+    saveLook: async (look) => {
+      await runCauseEffect(runners.store.setLook(look));
+      return runners.looks();
     },
   };
 }

@@ -1146,4 +1146,7 @@ export const messages = {
   "server.settings.sharingInstall": "Pasang OpenBot",
   "server.settings.sharingSignedOut": "OpenBot ada di {address}, tetapi belum masuk ke akun Anda.",
   "server.settings.sharingSignIn": "Masuk",
+  "server.settings.sharingEditComputer": "Edit {name}",
+  "server.settings.sharingIconOption": "Ikon {number}",
+  "server.settings.sharingLookFailed": "Komputer tidak dapat disimpan.",
 } as const satisfies PartialTranslation<typeof source>;

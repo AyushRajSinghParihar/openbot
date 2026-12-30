@@ -820,11 +820,22 @@
   min-width: 0;
   flex: 1;
   align-items: center;
-  justify-content: space-between;
   gap: var(--openbot-space-2);
 }
 
+.provider-model-runner-value {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--openbot-space-1-5);
+}
+
+.provider-model-runner-item .provider-model-runner-name {
+  flex: 1;
+}
+
 .provider-model-runner-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

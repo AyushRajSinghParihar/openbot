@@ -1014,4 +1014,7 @@ export const messages = {
   "server.settings.sharingInstall": "Installa OpenBot",
   "server.settings.sharingSignedOut": "OpenBot è su {address}, ma non ha eseguito l’accesso al tuo account.",
   "server.settings.sharingSignIn": "Accedi",
+  "server.settings.sharingEditComputer": "Modifica {name}",
+  "server.settings.sharingIconOption": "Icona {number}",
+  "server.settings.sharingLookFailed": "Impossibile salvare il computer.",
 } as const satisfies PartialTranslation<typeof source>;

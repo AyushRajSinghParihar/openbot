@@ -1009,4 +1009,7 @@ export const messages = {
   "server.settings.sharingInstall": "OpenBot’u kur",
   "server.settings.sharingSignedOut": "OpenBot {address} adresinde var, ancak hesabınızda oturum açmamış.",
   "server.settings.sharingSignIn": "Oturum aç",
+  "server.settings.sharingEditComputer": "{name} öğesini düzenle",
+  "server.settings.sharingIconOption": "Simge {number}",
+  "server.settings.sharingLookFailed": "Bilgisayar kaydedilemedi.",
 } as const satisfies PartialTranslation<typeof source>;

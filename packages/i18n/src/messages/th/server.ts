@@ -1019,4 +1019,7 @@ export const messages = {
   "server.settings.sharingInstall": "ติดตั้ง OpenBot",
   "server.settings.sharingSignedOut": "มี OpenBot บน {address} แต่ยังไม่ได้ลงชื่อเข้าใช้บัญชีของคุณ",
   "server.settings.sharingSignIn": "ลงชื่อเข้าใช้",
+  "server.settings.sharingEditComputer": "แก้ไข {name}",
+  "server.settings.sharingIconOption": "ไอคอน {number}",
+  "server.settings.sharingLookFailed": "บันทึกคอมพิวเตอร์ไม่ได้",
 } as const satisfies PartialTranslation<typeof source>;
