@@ -1,5 +1,6 @@
 import { For } from "solid-js";
-import { VisualAvatar, VisualFile, type VisualOf, VisualStatus } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import { VisualFile, type VisualOf, VisualStatus } from "./VisualParts";
 import "./ImportVisual.css";
 
 export function ImportVisual(props: { visual: VisualOf<"import"> }) {
@@ -14,7 +15,7 @@ export function ImportVisual(props: { visual: VisualOf<"import"> }) {
               style={{ "--audience-visual-lean": index() - (props.visual.agents.length - 1) / 2 }}
             >
               <span class="audience-visual-import-card" style={{ "--audience-visual-step": index() }}>
-                <VisualAvatar agent={entry.agent} size="large" />
+                <AudienceAvatar agent={entry.agent} size="large" />
                 <span class="audience-visual-import-name">{entry.agent.name}</span>
                 <span class="audience-visual-import-role">{entry.role}</span>
               </span>

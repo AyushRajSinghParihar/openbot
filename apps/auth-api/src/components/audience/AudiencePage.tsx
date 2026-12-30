@@ -81,7 +81,7 @@ function AudienceContent(props: { page: AudiencePageContent } & DownloadProps) {
 function AudienceTeam() {
   return (
     <span class="audience-team" aria-hidden="true">
-      <For each={LANDING_TEAM}>{(agent) => <AudienceAvatar agent={agent} />}</For>
+      <For each={LANDING_TEAM}>{(agent) => <AudienceAvatar agent={agent} followPointer />}</For>
     </span>
   );
 }

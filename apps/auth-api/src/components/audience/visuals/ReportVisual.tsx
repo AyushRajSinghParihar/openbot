@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
-import { VisualAvatar, VisualFile, type VisualOf, VisualSchedule, VisualStatus } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import { VisualFile, type VisualOf, VisualSchedule, VisualStatus } from "./VisualParts";
 import "./ReportVisual.css";
 
 export function ReportVisual(props: { visual: VisualOf<"report"> }) {
@@ -23,13 +24,13 @@ export function ReportVisual(props: { visual: VisualOf<"report"> }) {
           </ul>
         </div>
         <div class="audience-visual-report-agent audience-visual-step" style={{ "--audience-visual-step": 1 }}>
-          <VisualAvatar agent={props.visual.agent} size="large" />
+          <AudienceAvatar agent={props.visual.agent} size="large" />
           <VisualSchedule label={props.visual.schedule} />
         </div>
       </div>
       <div class="audience-visual-report-sheet audience-visual-paper">
         <span class="audience-visual-report-author">
-          <VisualAvatar agent={props.visual.agent} size="large" />
+          <AudienceAvatar agent={props.visual.agent} size="large" />
         </span>
         <span class="audience-visual-report-file">{props.visual.file}</span>
         <span class="audience-visual-report-title">{props.visual.title}</span>

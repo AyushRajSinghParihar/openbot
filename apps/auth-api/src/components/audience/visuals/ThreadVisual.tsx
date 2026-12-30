@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
-import { VisualAvatar, VisualFile, type VisualOf } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import { VisualFile, type VisualOf } from "./VisualParts";
 import "./ThreadVisual.css";
 
 export function ThreadVisual(props: { visual: VisualOf<"thread"> }) {
@@ -13,7 +14,7 @@ export function ThreadVisual(props: { visual: VisualOf<"thread"> }) {
         <For each={props.visual.messages}>
           {(message, index) => (
             <li class="audience-visual-step" style={{ "--audience-visual-step": index() * 3 }}>
-              <VisualAvatar agent={message.from} size="large" />
+              <AudienceAvatar agent={message.from} size="large" />
               <span class="audience-visual-thread-copy">
                 <span class="audience-visual-thread-name">
                   {message.from.name}

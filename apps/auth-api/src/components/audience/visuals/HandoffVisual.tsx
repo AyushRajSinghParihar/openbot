@@ -1,5 +1,6 @@
 import { LandingIcon } from "../../landing/LandingIcon";
-import { VisualAvatar, type VisualOf } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import type { VisualOf } from "./VisualParts";
 import "./HandoffVisual.css";
 
 export function HandoffVisual(props: { visual: VisualOf<"handoff"> }) {
@@ -7,7 +8,7 @@ export function HandoffVisual(props: { visual: VisualOf<"handoff"> }) {
     <div class="audience-visual-handoff">
       <div class="audience-visual-handoff-report audience-visual-step" style={{ "--audience-visual-step": 0 }}>
         <span class="audience-visual-handoff-name">
-          <VisualAvatar agent={props.visual.from.agent} size="medium" />
+          <AudienceAvatar agent={props.visual.from.agent} size="medium" />
           {props.visual.from.title}
         </span>
         <span class="audience-visual-handoff-text">{props.visual.from.detail}</span>
@@ -19,7 +20,7 @@ export function HandoffVisual(props: { visual: VisualOf<"handoff"> }) {
       />
       <div class="audience-visual-handoff-task audience-visual-step" style={{ "--audience-visual-step": 4 }}>
         <span class="audience-visual-handoff-name">
-          <VisualAvatar agent={props.visual.to.agent} size="medium" />
+          <AudienceAvatar agent={props.visual.to.agent} size="medium" />
           {props.visual.to.title}
         </span>
         <span class="audience-visual-handoff-text">{props.visual.to.detail}</span>

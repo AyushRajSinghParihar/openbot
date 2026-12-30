@@ -92,8 +92,8 @@
     white-space: nowrap;
   }
 
-  .audience-visual-changelog-agent .audience-visual-avatar {
-    --audience-visual-avatar: 32px;
+  .audience-visual-changelog-agent .audience-face {
+    --audience-face-size: 32px;
   }
 }
 

@@ -94,7 +94,7 @@ export type LandingSceneStep =
     }
   | { at: number; kind: "reactions"; reactions: { emoji: string; agentId: string }[] };
 
-export interface LandingDemoScene {
+interface LandingDemoScene {
   agentId: string;
   steps: LandingSceneStep[];
 }

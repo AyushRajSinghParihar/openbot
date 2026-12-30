@@ -1,5 +1,6 @@
 import { For } from "solid-js";
-import { VisualAvatar, VisualFile, type VisualOf, VisualSchedule } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import { VisualFile, type VisualOf, VisualSchedule } from "./VisualParts";
 import "./RoutineVisual.css";
 
 export function RoutineVisual(props: { visual: VisualOf<"routine"> }) {
@@ -24,7 +25,7 @@ export function RoutineVisual(props: { visual: VisualOf<"routine"> }) {
       >
         <span class="audience-visual-routine-file">
           <VisualFile name={props.visual.result.file} paper={true} />
-          <VisualAvatar agent={props.visual.agent} size="medium" />
+          <AudienceAvatar agent={props.visual.agent} size="medium" />
         </span>
         <span class="audience-visual-routine-title">{props.visual.result.title}</span>
         <span class="audience-visual-routine-text">{props.visual.result.text}</span>

@@ -1,13 +1,14 @@
 import { For, Show } from "solid-js";
 import { LandingIcon } from "../../landing/LandingIcon";
-import { VisualAvatar, type VisualOf, VisualStatus } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import { type VisualOf, VisualStatus } from "./VisualParts";
 import "./DraftsVisual.css";
 
 export function DraftsVisual(props: { visual: VisualOf<"drafts"> }) {
   return (
     <div class="audience-visual-drafts">
       <div class="audience-visual-drafts-heading">
-        <VisualAvatar agent={props.visual.agent} size="medium" />
+        <AudienceAvatar agent={props.visual.agent} size="medium" />
         {props.visual.heading}
       </div>
       <ol class="audience-visual-drafts-stack">

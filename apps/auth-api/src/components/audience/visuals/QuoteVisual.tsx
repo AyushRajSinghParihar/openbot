@@ -1,6 +1,7 @@
 import { For } from "solid-js";
 import { LandingIcon } from "../../landing/LandingIcon";
-import { VisualAvatar, VisualFile, type VisualOf } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import { VisualFile, type VisualOf } from "./VisualParts";
 import "./QuoteVisual.css";
 
 export function QuoteVisual(props: { visual: VisualOf<"quote"> }) {
@@ -11,7 +12,7 @@ export function QuoteVisual(props: { visual: VisualOf<"quote"> }) {
         <VisualFile name={props.visual.priceList} />
       </div>
       <div class="audience-visual-quote-reply">
-        <VisualAvatar agent={props.visual.agent} size="large" />
+        <AudienceAvatar agent={props.visual.agent} size="large" />
         <div class="audience-visual-quote-card">
           <div class="audience-visual-quote-paper audience-visual-paper">
             <span class="audience-visual-quote-file">{props.visual.file}</span>

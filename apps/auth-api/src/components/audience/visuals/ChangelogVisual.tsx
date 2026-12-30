@@ -1,12 +1,13 @@
 import { For } from "solid-js";
-import { VisualAvatar, type VisualOf, VisualSchedule, VisualStatus } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import { type VisualOf, VisualSchedule, VisualStatus } from "./VisualParts";
 import "./ChangelogVisual.css";
 
 export function ChangelogVisual(props: { visual: VisualOf<"changelog"> }) {
   return (
     <div class="audience-visual-changelog">
       <div class="audience-visual-changelog-agent">
-        <VisualAvatar agent={props.visual.agent} size="medium" />
+        <AudienceAvatar agent={props.visual.agent} size="medium" />
         <VisualSchedule label={props.visual.schedule} />
         <VisualStatus tone="ready" label={props.visual.status} />
       </div>

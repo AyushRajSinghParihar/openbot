@@ -39,7 +39,7 @@
   background: var(--audience-visual-surface);
 }
 
-.audience-visual-report-agent .audience-visual-avatar {
+.audience-visual-report-agent .audience-face {
   display: none;
 }
 
@@ -211,7 +211,7 @@
     opacity: 0.72;
   }
 
-  .audience-visual-report-agent .audience-visual-avatar {
+  .audience-visual-report-agent .audience-face {
     display: grid;
   }
 

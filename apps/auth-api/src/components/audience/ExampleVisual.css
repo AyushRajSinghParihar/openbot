@@ -42,42 +42,6 @@
   height: 14px;
 }
 
-.audience-visual-avatar {
-  --audience-visual-avatar: 24px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: var(--audience-visual-avatar);
-  height: var(--audience-visual-avatar);
-}
-
-.audience-visual-avatar[data-size="medium"] {
-  --audience-visual-avatar: 32px;
-}
-
-.audience-visual-avatar[data-size="large"] {
-  --audience-visual-avatar: 44px;
-}
-
-.audience-visual-avatar[data-size="hero"] {
-  --audience-visual-avatar: 96px;
-}
-
-.audience-visual-face {
-  display: grid;
-  place-items: center;
-  width: var(--audience-visual-avatar);
-  height: var(--audience-visual-avatar);
-}
-
-.audience-visual-face > svg {
-  display: block;
-  width: 128%;
-  height: 128%;
-  overflow: visible;
-  translate: 0 calc(var(--audience-visual-avatar) * -0.14);
-}
-
 .audience-visual-file {
   --audience-visual-tone: var(--openbot-file-default);
   min-width: 0;

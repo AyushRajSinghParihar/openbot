@@ -1,12 +1,13 @@
 import { For, Show } from "solid-js";
-import { VisualAvatar, type VisualOf } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import type { VisualOf } from "./VisualParts";
 import "./TriageVisual.css";
 
 export function TriageVisual(props: { visual: VisualOf<"triage"> }) {
   return (
     <div class="audience-visual-triage">
       <div class="audience-visual-triage-heading">
-        <VisualAvatar agent={props.visual.agent} size="medium" />
+        <AudienceAvatar agent={props.visual.agent} size="medium" />
         {props.visual.heading}
       </div>
       <For each={props.visual.columns}>

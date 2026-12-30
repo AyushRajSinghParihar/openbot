@@ -1,31 +1,23 @@
 import { AppLogo } from "@openbot/brand";
 import { Star } from "@openbot/ui/icons";
 import { Link } from "@tanstack/solid-router";
-import { createSignal, onSettled, Show } from "solid-js";
+import { Show } from "solid-js";
 import { AUDIENCE_TEXT } from "../../lib/audience-pages";
 import { GITHUB_STAR_COUNT } from "../../lib/github-stars";
 import { EXTERNAL_LINK_REL, OPENBOT_LINKS } from "../../lib/landing-links";
+import { createStuckHeader } from "../landing/createStuckHeader";
 import { LandingIcon } from "../landing/LandingIcon";
 import { useSiteChrome } from "../landing/SiteText";
 import { AudiencePhoneLink } from "./AudiencePhoneLink";
 
 export function AudienceHeader(props: { guide: boolean }) {
   const chrome = useSiteChrome();
-  const [stuck, setStuck] = createSignal(false);
-  let pageTop: HTMLSpanElement | undefined;
-  onSettled(() => {
-    if (!pageTop || !globalThis.IntersectionObserver) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry) setStuck(!entry.isIntersecting);
-    });
-    observer.observe(pageTop);
-    return () => observer.disconnect();
-  });
+  const { stuckAttribute, pageTopRef } = createStuckHeader();
 
   return (
     <>
-      <span ref={pageTop} class="site-header-page-top" aria-hidden="true" />
-      <header class="landing-header audience-header" data-enter="header" data-stuck={stuck() ? "" : undefined}>
+      <span ref={pageTopRef} class="site-header-page-top" aria-hidden="true" />
+      <header class="landing-header audience-header" data-enter="header" data-stuck={stuckAttribute()}>
         <div class="site-header-brand">
           <Link to="/" class="landing-brand" aria-label={chrome().text.home}>
             <AppLogo variant="production" class="landing-brand-logo" />

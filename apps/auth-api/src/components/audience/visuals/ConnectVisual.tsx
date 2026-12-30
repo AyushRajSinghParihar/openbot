@@ -1,7 +1,8 @@
 import { ProviderLogo } from "@openbot/brand";
 import { For, Show } from "solid-js";
 import { LandingIcon } from "../../landing/LandingIcon";
-import { VisualAvatar, type VisualOf } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import type { VisualOf } from "./VisualParts";
 import "./ConnectVisual.css";
 
 export function ConnectVisual(props: { visual: VisualOf<"connect"> }) {
@@ -37,7 +38,7 @@ export function ConnectVisual(props: { visual: VisualOf<"connect"> }) {
         <For each={props.visual.agents}>
           {(entry, index) => (
             <li class="audience-visual-step" style={{ "--audience-visual-step": index() + 6 }}>
-              <VisualAvatar agent={entry.agent} size="small" />
+              <AudienceAvatar agent={entry.agent} size="small" />
               <span class="audience-visual-connect-name">{entry.agent.name}</span>
               <span class="audience-visual-connect-plan">{entry.plan}</span>
             </li>

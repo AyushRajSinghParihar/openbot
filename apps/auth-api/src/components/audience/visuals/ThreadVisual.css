@@ -107,8 +107,8 @@
     gap: 16px;
   }
 
-  .audience-visual-thread .audience-visual-avatar[data-size] {
-    --audience-visual-avatar: 52px;
+  .audience-visual-thread .audience-face[data-size] {
+    --audience-face-size: 52px;
   }
 
   .audience-visual-thread-name {

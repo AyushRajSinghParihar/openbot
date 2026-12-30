@@ -1,15 +1,12 @@
 import { AppLogo, PlatformLogo, ProviderLogo, type ProviderLogoVariant } from "@openbot/brand";
-import { createSignal, createUniqueId, For, lazy, Match, onCleanup, onSettled, Show, Switch } from "solid-js";
+import { createSignal, createUniqueId, For, Match, onCleanup, onSettled, Show, Switch } from "solid-js";
 import { AUDIENCE_TEXT } from "../../lib/audience-pages";
 import { GRACE } from "../../lib/landing-content";
 import { EXTERNAL_LINK_REL, OPENBOT_DOWNLOAD_PAGE_LINKS } from "../../lib/landing-links";
 import { LandingIcon } from "../landing/LandingIcon";
+import { AudienceAvatar } from "./AudienceAvatar";
 import type { AudienceDownload } from "./AudienceDownload";
 import "./AudienceNextSteps.css";
-
-const AgentAvatar = lazy(() =>
-  import("@openbot/ui/features/agents/AgentAvatar").then((module) => ({ default: module.AgentAvatar })),
-);
 
 const PLAN_PROVIDERS = ["claude", "codex", "antigravity", "grok"] as const satisfies readonly ProviderLogoVariant[];
 
@@ -129,7 +126,7 @@ function FirstMessage(props: { prompt: string }) {
   return (
     <div class="audience-next-chat">
       <div class="audience-next-face" aria-hidden="true">
-        <AgentAvatar seed={GRACE.avatarSeed} hue={GRACE.avatarHue} motion="hover" followPointer />
+        <AudienceAvatar agent={GRACE} size="message" followPointer />
       </div>
       <div class="audience-next-message">
         <h3>{text.promptLabel}</h3>

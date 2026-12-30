@@ -1,5 +1,6 @@
 import { For } from "solid-js";
-import { VisualAvatar, VisualFile, type VisualOf, VisualStatus } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import { VisualFile, type VisualOf, VisualStatus } from "./VisualParts";
 import "./RelayVisual.css";
 
 export function RelayVisual(props: { visual: VisualOf<"relay"> }) {
@@ -12,7 +13,7 @@ export function RelayVisual(props: { visual: VisualOf<"relay"> }) {
               class="audience-visual-relay-step audience-visual-step"
               style={{ "--audience-visual-step": index() * 3 }}
             >
-              <VisualAvatar agent={task.agent} size="medium" />
+              <AudienceAvatar agent={task.agent} size="medium" />
               <span class="audience-visual-relay-copy">
                 <span class="audience-visual-relay-title">{task.title}</span>
                 <span class="audience-visual-relay-detail">{task.detail}</span>

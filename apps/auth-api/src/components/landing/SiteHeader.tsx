@@ -1,9 +1,9 @@
 import { Star } from "@openbot/ui/icons";
-import { createSignal, onSettled } from "solid-js";
 import { GITHUB_STAR_COUNT } from "../../lib/github-stars";
 import { EXTERNAL_LINK_REL, OPENBOT_LINKS } from "../../lib/landing-links";
 import { SiteLogoLink } from "../brand/SiteLogoLink";
 import { Button, ButtonLink } from "../ui/button";
+import { createStuckHeader } from "./createStuckHeader";
 import { SiteLanguageMenu } from "./SiteLanguageMenu";
 import { SiteMobileMenu } from "./SiteMobileMenu";
 import { SiteNavigationMenu } from "./SiteNavigationMenu";
@@ -41,23 +41,11 @@ export function SiteHeader(props: SiteHeaderProps) {
     </>
   );
 
-  const [stuck, setStuck] = createSignal(false);
-  const stuckAttribute = () => (stuck() ? "" : undefined);
-  let pageTop: HTMLSpanElement | undefined;
-  onSettled(() => {
-    if (!pageTop || !globalThis.IntersectionObserver) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry) setStuck(!entry.isIntersecting);
-    });
-    observer.observe(pageTop);
-    return () => {
-      observer.disconnect();
-    };
-  });
+  const { stuckAttribute, pageTopRef } = createStuckHeader();
 
   return (
     <>
-      <span ref={pageTop} class="site-header-page-top" aria-hidden="true" />
+      <span ref={pageTopRef} class="site-header-page-top" aria-hidden="true" />
       <header class="landing-header" data-enter="header" data-stuck={stuckAttribute()} lang={chrome().lang}>
         <div class="site-header-brand">
           <SiteLogoLink />

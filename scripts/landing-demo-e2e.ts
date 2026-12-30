@@ -112,6 +112,7 @@ const AUDIENCE_CASES: readonly AudienceCase[] = [
 ];
 const APPROVE_OPTION = 'input[value="Approve the report"]:enabled';
 const APPROVED_REPLY = "Approved. The final version is in client-report.md, ready for you to send.";
+const SKIPPED_REPLY = "The draft in client-report.md is unchanged.";
 const SENT_REPLY = "The email is on its way to your customer.";
 
 rmSync(OUT, { recursive: true, force: true });
@@ -277,6 +278,18 @@ async function checkAudienceScene(browser: Browser, origin: string, scene: Audie
   }
   assert.deepEqual(still.errors, [], scene.slug);
   await still.page.context().close();
+
+  if (scene.request === "review") {
+    const skipped = await openDemo(browser, origin, viewport, "reduce", path, AUDIENCE_IFRAME);
+    await waitForSceneEnd(skipped.app, scene);
+    await skipped.app.getByRole("button", { name: "Skip", exact: true }).click();
+    await skipped.app
+      .getByLabel("Conversation", { exact: true })
+      .getByText(SKIPPED_REPLY)
+      .waitFor({ timeout: SCENE_TIMEOUT_MS });
+    assert.deepEqual(skipped.errors, [], scene.slug);
+    await skipped.page.context().close();
+  }
   return screenshots;
 }
 

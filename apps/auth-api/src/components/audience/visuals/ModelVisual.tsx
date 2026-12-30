@@ -1,7 +1,8 @@
 import { ProviderLogo } from "@openbot/brand";
 import { For } from "solid-js";
 import { LandingIcon, type LandingIconName } from "../../landing/LandingIcon";
-import { VisualAvatar, type VisualOf } from "./VisualParts";
+import { AudienceAvatar } from "../AudienceAvatar";
+import type { VisualOf } from "./VisualParts";
 import "./ModelVisual.css";
 
 const KEEP_ICONS: readonly LandingIconName[] = ["user-check", "folder", "contact"];
@@ -9,7 +10,7 @@ const KEEP_ICONS: readonly LandingIconName[] = ["user-check", "folder", "contact
 export function ModelVisual(props: { visual: VisualOf<"model"> }) {
   return (
     <div class="audience-visual-model">
-      <VisualAvatar agent={props.visual.agent} size="hero" />
+      <AudienceAvatar agent={props.visual.agent} size="hero" />
       <span class="audience-visual-model-name">
         {props.visual.agent.name}
         <span>{props.visual.role}</span>

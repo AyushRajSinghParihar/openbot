@@ -97,6 +97,12 @@ function reportFollowUp(answers: LandingPromptAnswers): LandingFollowUp {
         "Done. The report now has three short lines: more visits from search, a new ad to test, a guide to update.",
     };
   }
+  if (!picked) {
+    return {
+      progress: "Keeping the draft",
+      answer: "No problem. The draft in client-report.md is unchanged. It is still waiting for your review.",
+    };
+  }
   return {
     progress: "Editing client-report.md",
     answer: "Got it. I changed the draft in client-report.md. It is still waiting for your review.",

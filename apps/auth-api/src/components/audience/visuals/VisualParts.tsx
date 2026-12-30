@@ -1,12 +1,6 @@
 import { fileReferenceBadge, fileReferenceTone } from "@openbot/brand/file-reference";
-import { createSignal, lazy, onSettled, Show } from "solid-js";
 import type { AudienceVisual } from "../../../lib/audience-pages";
-import type { LandingTeammate } from "../../../lib/landing-content";
 import { LandingIcon, type LandingIconName } from "../../landing/LandingIcon";
-
-const AgentAvatar = lazy(() =>
-  import("@openbot/ui/features/agents/AgentAvatar").then((module) => ({ default: module.AgentAvatar })),
-);
 
 export type VisualOf<Kind extends AudienceVisual["kind"]> = Extract<AudienceVisual, { kind: Kind }>;
 
@@ -17,25 +11,6 @@ const STATUS_ICONS: Record<VisualStatusTone, LandingIconName> = {
   ready: "check",
   draft: "contact",
 };
-
-export function VisualAvatar(props: { agent: LandingTeammate; size: "small" | "medium" | "large" | "hero" }) {
-  const [mounted, setMounted] = createSignal(false);
-  onSettled(() => {
-    setMounted(true);
-  });
-  return (
-    <span class="audience-visual-avatar" data-size={props.size}>
-      <Show when={mounted()}>
-        <AgentAvatar
-          seed={props.agent.avatarSeed}
-          hue={props.agent.avatarHue}
-          motion="hover"
-          class="audience-visual-face"
-        />
-      </Show>
-    </span>
-  );
-}
 
 export function VisualFile(props: { name: string; paper?: boolean }) {
   return (

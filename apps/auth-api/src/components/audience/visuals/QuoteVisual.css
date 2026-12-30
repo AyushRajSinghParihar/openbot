@@ -30,8 +30,8 @@
   gap: 12px;
 }
 
-.audience-visual-quote-reply > .audience-visual-avatar {
-  --audience-visual-avatar: 34px;
+.audience-visual-quote-reply > .audience-face {
+  --audience-face-size: 34px;
   position: absolute;
   top: 13px;
   right: 18px;
@@ -135,8 +135,8 @@
     padding-inline-end: 32px;
   }
 
-  .audience-visual-quote-reply > .audience-visual-avatar {
-    --audience-visual-avatar: 44px;
+  .audience-visual-quote-reply > .audience-face {
+    --audience-face-size: 44px;
     position: static;
   }
 }

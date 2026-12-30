@@ -390,12 +390,7 @@ export function createLandingDemoController(
       questionPrompt: {
         requestId,
         questions,
-        resolution: {
-          status: "answered",
-          responses: Object.fromEntries(
-            questions.map((question) => [question.id, { status: "answered", answers: answers[question.id] ?? [] }]),
-          ),
-        },
+        resolution: answeredPromptResolution(questions, answers),
       },
     });
   }
@@ -789,10 +784,14 @@ export function createLandingDemoController(
     const prefix = runPrefix(run.runId);
     const runTurns = new Set([run.turnId, ...run.backgroundTurns.values()]);
     for (const agentId of new Set([run.agentId, ...run.touchedAgentIds])) {
+      const answered = mock
+        .readConversationSnapshot(agentId)
+        .messages.some((message) => message.id.startsWith(prefix) && message.itemType === "final_answer");
       mock.updateConversationSnapshot(agentId, (snapshot) => {
         if (snapshot.activeTurnId && runTurns.has(snapshot.activeTurnId)) snapshot.activeTurnId = null;
         snapshot.messages = snapshot.messages.filter((message) => !message.id.startsWith(prefix));
       });
+      if (answered) refreshPreview(agentId);
     }
     if (run.turnActive) {
       mock.setQueueSnapshot(run.agentId, []);
