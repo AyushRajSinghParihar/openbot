@@ -1,16 +1,26 @@
 import type {
+  AccountUsage,
   AgentPromptQuestion,
+  AgentStatus,
   AttachmentSummary,
   ConversationPlan,
   ConversationPlanStep,
   ConversationSubagent,
+  RoutineSchedule,
+  UpdateAgentInput,
 } from "@openbot/contracts/ipc";
-import { LANDING_LEAD_AGENT_ID, landingAttachment } from "./landing-fixtures";
+import type { UiBlockSpec } from "@openbot/contracts/ui-blocks";
+import { LANDING_CONTEXT_TOKENS, LANDING_LEAD_AGENT_ID, landingAttachment } from "./landing-fixtures";
 
 export const LANDING_SCRIPT_MESSAGE_PREFIX = "landing-script:";
 export const LANDING_DIRECT_SCRIPT_MESSAGE_PREFIX = "landing-direct-script:";
 
 export type LandingPromptAnswers = Record<string, string[]>;
+
+export interface LandingFollowUp {
+  progress: string;
+  answer: string;
+}
 
 type LandingSubagent = Omit<ConversationSubagent, "startedAt" | "endedAt" | "error">;
 
@@ -39,7 +49,7 @@ const BLOCKERS_RUNNING: LandingSubagent = {
 };
 
 export type LandingSceneStep =
-  | { at: number; kind: "user"; text: string }
+  | { at: number; kind: "user"; text: string; attachments?: AttachmentSummary[] }
   | { at: number; kind: "progress"; detail: string }
   | { at: number; kind: "commentary"; text: string }
   | { at: number; kind: "memory"; text: string }
@@ -66,6 +76,21 @@ export type LandingSceneStep =
       kind: "answer";
       text: string | ((answers: LandingPromptAnswers) => string);
       attachments?: AttachmentSummary[];
+      keepTurn?: boolean;
+    }
+  | {
+      at: number;
+      kind: "model";
+      model: Pick<UpdateAgentInput, "provider" | "model" | "reasoningEffort">;
+    }
+  | { at: number; kind: "routine"; name: string; instruction: string; schedule: RoutineSchedule }
+  | { at: number; kind: "status"; status: AgentStatus; usage: AccountUsage }
+  | {
+      at: number;
+      kind: "review";
+      block?: UiBlockSpec;
+      questions: AgentPromptQuestion[];
+      followUp: (answers: LandingPromptAnswers) => LandingFollowUp;
     }
   | { at: number; kind: "reactions"; reactions: { emoji: string; agentId: string }[] };
 
@@ -346,14 +371,14 @@ const PULSE_SCENE: LandingDemoScene = {
   ],
 };
 
-export const LANDING_DEMO_SCENES: Record<string, LandingDemoScene> = {
+const LANDING_DEMO_SCENES: Record<string, LandingDemoScene> = {
   [ATLAS_SCENE.agentId]: ATLAS_SCENE,
   [SCOUT_SCENE.agentId]: SCOUT_SCENE,
   [FORGE_SCENE.agentId]: FORGE_SCENE,
   [PULSE_SCENE.agentId]: PULSE_SCENE,
 };
 
-export const LANDING_TYPED_REPLIES: Record<string, { progress: string; answer: string }> = {
+const LANDING_TYPED_REPLIES: Record<string, LandingFollowUp> = {
   atlas: {
     progress: "Checking Friday's launch plan",
     answer: "Got it. I added this to Friday's launch plan, and I will check it with the team at Thursday's review.",
@@ -380,7 +405,7 @@ export interface LandingDirectDemoScript {
   finalAnswer: string;
 }
 
-export const LANDING_DIRECT_DEMO_SCRIPTS: Record<string, LandingDirectDemoScript> = {
+const LANDING_DIRECT_DEMO_SCRIPTS: Record<string, LandingDirectDemoScript> = {
   "member-alice": {
     memberId: "member-alice",
     question: "Atlas sent the launch plan. Can you take the launch post?",
@@ -395,4 +420,20 @@ export const LANDING_DIRECT_DEMO_SCRIPTS: Record<string, LandingDirectDemoScript
     followUp: "Do you need anything from me before then?",
     finalAnswer: "Only the final launch post, so the support replies match it.",
   },
+};
+
+export interface LandingDemoStory {
+  leadAgentId: string;
+  scenes: Record<string, LandingDemoScene>;
+  typedReplies: Record<string, LandingFollowUp>;
+  directScripts: Record<string, LandingDirectDemoScript>;
+  contextTokens: Record<string, { before: number; after: number }>;
+}
+
+export const LANDING_DEMO_STORY: LandingDemoStory = {
+  leadAgentId: LANDING_LEAD_AGENT_ID,
+  scenes: LANDING_DEMO_SCENES,
+  typedReplies: LANDING_TYPED_REPLIES,
+  directScripts: LANDING_DIRECT_DEMO_SCRIPTS,
+  contextTokens: LANDING_CONTEXT_TOKENS,
 };

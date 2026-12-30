@@ -220,6 +220,7 @@ import {
   type RoutineSchedule,
   routineCardMessageId,
   routineRunConversationEventItemType,
+  type SentMessageStats,
   type ServerAuditEntry,
   type SharedTable,
   SIDEBAR_PEOPLE_SECTION_ID,
@@ -236,6 +237,7 @@ import {
   type WorkspaceDirectory,
   withAgentVoiceChange,
 } from "@openbot/contracts/ipc";
+import { markdownPreviewSource, markdownPreviewText } from "@openbot/contracts/markdown-preview-text";
 import { withoutMcpAccountFragment } from "@openbot/contracts/mcp-accounts";
 import { type StudioAnswer, studioAppPatch } from "@openbot/contracts/studio-apps";
 import { ACTIVE_QUEUE_STATUSES } from "@openbot/contracts/team-protocol/agent-active-queues-v1";
@@ -349,6 +351,7 @@ export interface MockOpenBotOptions
   setupState?: AppSetupState;
   agentStatus?: AgentStatus;
   usage?: AccountUsage;
+  sentMessageStats?: SentMessageStats;
   agents?: ClientAgentSummary[];
   welcomeReply?: (initialMessage: string) => string;
   welcomeReplyMs?: number;
@@ -474,6 +477,7 @@ export interface MockOpenBotControls {
     agentId: string,
     update: (snapshot: ConversationSnapshot) => void,
   ) => ConversationSnapshot;
+  refreshAgentPreview: (agentId: string, read: boolean) => void;
   readDirectConversationSnapshot: (memberId: string) => DirectConversationSnapshot;
   updateDirectConversationSnapshot: (
     memberId: string,
@@ -1539,6 +1543,22 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     return readConversationSnapshot(agentId);
   }
 
+  function refreshAgentPreview(agentId: string, read: boolean): void {
+    const { messages, revision } = getSnapshot(agentId);
+    const answer = messages.findLast((message) => message.itemType === "final_answer");
+    if (!answer) return;
+    const preview = markdownPreviewText(markdownPreviewSource(answer.text));
+    agents = agents.map((agent) => (agent.id === agentId ? { ...agent, preview, updatedAt: answer.createdAt } : agent));
+    emitAgentEvent({ type: "agents-changed", agents });
+    if (!read) return;
+    conversationReads.set(agentId, {
+      unreadCount: 0,
+      firstUnreadMessageId: null,
+      throughMessageId: messages.at(-1)?.id ?? null,
+    });
+    emitAgentEvent({ type: "conversation-invalidated", agentId, revision });
+  }
+
   function emitConversationDelta(
     event: Omit<Extract<AgentEvent, { type: "conversation-delta" }>, "type" | "revision">,
   ): void {
@@ -2082,7 +2102,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       onStateChanged: () => () => undefined,
     },
     openExternal: async () => undefined,
-    getSentMessageStats: async () => ({ firstSentAt: "2026-10-01T09:00:00.000Z", sentCount: 40 }),
+    getSentMessageStats: async () =>
+      options.sentMessageStats ?? { firstSentAt: "2026-10-01T09:00:00.000Z", sentCount: 40 },
     fileWindowsWork: async () => true,
     connectProvider: async () => clone(agentStatus),
     connectProviderInMainlandChina: async () => clone(agentStatus),
@@ -4973,6 +4994,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     onLatestDirectConversationOpened: mockTeam.onLatestDirectConversationOpened,
     readConversationSnapshot,
     updateConversationSnapshot,
+    refreshAgentPreview,
     readDirectConversationSnapshot: mockTeam.readDirectConversationSnapshot,
     updateDirectConversationSnapshot: mockTeam.updateDirectConversationSnapshot,
     emitConversationDelta,

@@ -1,4 +1,9 @@
 import { DEFAULT_APP_LANGUAGE } from "@openbot/contracts/app-language";
+import {
+  AUDIENCE_SLUGS,
+  type AudienceSlug,
+  LANDING_PREVIEW_SCENE_PARAM,
+} from "@openbot/contracts/landing-preview-messages";
 import { loadLocale, resolveLocale } from "@openbot/i18n";
 import { createLazyFileRoute } from "@tanstack/solid-router";
 import { createClientOnlyFn } from "@tanstack/solid-start";
@@ -15,6 +20,11 @@ const OpenBotPlayground = lazy(() =>
 
 export const Route = createLazyFileRoute("/app-preview")({ component: AppPreviewPage });
 
+function requestedScene(): AudienceSlug | undefined {
+  const requested = new URLSearchParams(window.location.search).get(LANDING_PREVIEW_SCENE_PARAM);
+  return AUDIENCE_SLUGS.find((slug) => slug === requested);
+}
+
 export function AppPreviewPage() {
   const [mounted, setMounted] = createSignal(false);
   onSettled(() => {
@@ -27,7 +37,7 @@ export function AppPreviewPage() {
         when={mounted()}
         fallback={<div class="openbot-playground-loading" role="status" aria-label="Loading OpenBot preview" />}
       >
-        <OpenBotPlayground variant="landing" />
+        <OpenBotPlayground variant="landing" scene={requestedScene()} />
       </Show>
     </div>
   );

@@ -136,7 +136,7 @@ function landingAgents(at: (minutesAgo: number) => string): ClientAgentSummary[]
         name: "Atlas",
         title: "Team lead",
         description: "Plans the work, splits it across the team, and keeps every decision in one place.",
-        model: "claude-opus-5-5",
+        model: "claude-opus-5-6",
         reasoningEffort: "high",
         preview: "Three things need you today: the pricing PR, the competitor brief, and the launch day.",
       },
@@ -257,22 +257,24 @@ function landingHistory(at: (minutesAgo: number) => string): Record<string, Conv
   };
 }
 
+export function landingLocalServer(fields: Pick<ServerSummary, "name" | "active" | "logoUrl">): ServerSummary {
+  return {
+    id: "local",
+    notificationsMuted: false,
+    notificationsMutedUntil: null,
+    notificationLevel: "all",
+    kind: "local",
+    state: "online",
+    apiUrl: null,
+    remoteDesktopAvailable: false,
+    role: null,
+    ...fields,
+  };
+}
+
 function landingServers(): ServerSummary[] {
   return [
-    {
-      id: "local",
-      name: "Local",
-      logoUrl: developmentLogoUrl,
-      notificationsMuted: false,
-      notificationsMutedUntil: null,
-      notificationLevel: "all",
-      kind: "local",
-      state: "online",
-      apiUrl: null,
-      remoteDesktopAvailable: false,
-      role: null,
-      active: false,
-    },
+    landingLocalServer({ name: "Local", active: false, logoUrl: developmentLogoUrl }),
     {
       id: "team",
       name: "OpenBot team",
@@ -424,7 +426,7 @@ function landingUsage(nowMs: number): AccountUsage {
   };
 }
 
-function landingUpdateStatus(at: (minutesAgo: number) => string): UpdateStatus {
+export function landingUpdateStatus(at: (minutesAgo: number) => string): UpdateStatus {
   return {
     phase: "idle",
     currentVersion: "0.49.0",
@@ -438,13 +440,15 @@ function landingUpdateStatus(at: (minutesAgo: number) => string): UpdateStatus {
 
 type LandingRoutines = Required<Pick<MockOpenBotOptions, "routines" | "routineRuns">>;
 
-function landingRoutines(at: (minutesAgo: number) => string, timezone: string): LandingRoutines {
+export function landingRoutine(
+  at: (minutesAgo: number) => string,
+  timezone: string,
+  agentId: string,
+  id: string,
+  fields: Pick<Routine, "name" | "instruction" | "active"> & { schedule: RoutineSchedule; nextRunInMinutes: number },
+): Routine {
   const createdAt = at(14 * 24 * 60);
-  const routine = (
-    agentId: string,
-    id: string,
-    fields: Pick<Routine, "name" | "instruction" | "active"> & { schedule: RoutineSchedule; nextRunInMinutes: number },
-  ): Routine => ({
+  return {
     id,
     agentId,
     name: fields.name,
@@ -461,7 +465,12 @@ function landingRoutines(at: (minutesAgo: number) => string, timezone: string): 
     },
     createdAt,
     updatedAt: createdAt,
-  });
+  };
+}
+
+function landingRoutines(at: (minutesAgo: number) => string, timezone: string): LandingRoutines {
+  const routine = (agentId: string, id: string, fields: Parameters<typeof landingRoutine>[4]) =>
+    landingRoutine(at, timezone, agentId, id, fields);
   const run = (target: Routine, id: string, minutesAgo: number, durationMinutes: number): RoutineRun => ({
     id,
     routineId: target.id,
@@ -596,7 +605,7 @@ function landingSidebarLayout(): SidebarLayoutSnapshot {
   };
 }
 
-function landingConversationReads(
+export function landingConversationReads(
   snapshots: Record<string, ConversationSnapshot>,
 ): Record<string, ConversationReadState> {
   return Object.fromEntries(
@@ -606,6 +615,18 @@ function landingConversationReads(
     ]),
   );
 }
+
+export const LANDING_HOST_UPDATE: NonNullable<MockOpenBotOptions["hostUpdate"]> = {
+  phase: "idle",
+  currentVersion: "0.49.0",
+  availableVersion: null,
+  progress: null,
+  errorCode: null,
+  remoteUpdates: "allowed",
+  autoDownload: true,
+  autoInstall: false,
+  restart: null,
+};
 
 export function createLandingPreviewOptions(now: Date): MockOpenBotOptions {
   const nowMs = now.getTime();
@@ -650,17 +671,7 @@ export function createLandingPreviewOptions(now: Date): MockOpenBotOptions {
     browserTabs: [],
     browserControlState: { sessions: [] },
     remoteDesktopSessions: [],
-    hostUpdate: {
-      phase: "idle",
-      currentVersion: "0.49.0",
-      availableVersion: null,
-      progress: null,
-      errorCode: null,
-      remoteUpdates: "allowed",
-      autoDownload: true,
-      autoInstall: false,
-      restart: null,
-    },
+    hostUpdate: LANDING_HOST_UPDATE,
     ...landingRoutines(at, Intl.DateTimeFormat().resolvedOptions().timeZone),
   };
 }

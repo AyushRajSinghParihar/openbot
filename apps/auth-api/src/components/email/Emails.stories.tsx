@@ -4,6 +4,7 @@ import {
   type LicenseEmailInput,
   type PaymentFailedEmailInput,
   type RenderedEmail,
+  renderAudienceLinkEmail,
   renderComputerLinkEmail,
   renderLicenseEmail,
   renderPaymentFailedEmail,
@@ -201,6 +202,15 @@ export const WelcomeMobile: Story = {
 
 export const ComputerLink: Story = {
   args: { email: renderComputerLinkEmail() },
+};
+
+export const AudienceLink: Story = {
+  args: {
+    email: renderAudienceLinkEmail({
+      audience: "agencies",
+      campaign: { utmSource: "facebook", utmMedium: "paid", utmCampaign: "agencies-test" },
+    }),
+  },
 };
 
 export const ServerReady: Story = {
