@@ -22,7 +22,7 @@ export function AudienceAvatar(props: {
           seed={props.agent.avatarSeed}
           hue={props.agent.avatarHue}
           motion="hover"
-          followPointer={props.followPointer}
+          followPointer={props.followPointer === true}
           class="audience-face-art"
         />
       </Show>

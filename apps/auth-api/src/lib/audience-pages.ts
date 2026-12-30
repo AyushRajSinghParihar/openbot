@@ -250,7 +250,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
     slug: "agencies",
     title: "AI agents for agencies · OpenBot",
     description: "AI agents that research, write the drafts and prepare the client reports. You review and send.",
-    imageAlt: "Your agency’s team of AI agents. Three OpenBot agents beside a stack of paper reports",
+    imageAlt: "Your agency’s team of AI agents. Three OpenBot agents among colored client folders",
     heading: "Your agency’s team of AI agents.",
     intro: "They research, write the drafts and prepare the client reports. You review and send.",
     examples: [
@@ -330,7 +330,8 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
     slug: "small-business",
     title: "AI agents for small business · OpenBot",
     description: "AI agents that draft quotes, follow-ups and invoice reminders for you to approve.",
-    imageAlt: "You run the business. Agents prepare the admin. Three OpenBot agents at a paper workshop counter",
+    imageAlt:
+      "You run the business. Agents prepare the admin. One OpenBot agent in the window of a small paper shop and one at the door with a parcel",
     heading: "You run the business.\nLet AI agents prepare the admin.",
     intro: "Quotes, follow-ups and invoice reminders, drafted for you to approve.",
     examples: [
@@ -409,7 +410,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
     slug: "founders",
     title: "AI agents for solo founders · OpenBot",
     description: "Give research, content, support and code to AI agents that work together.",
-    imageAlt: "A team for the founder who doesn’t have one. Three OpenBot agents with a paper rocket",
+    imageAlt: "A team for the founder who doesn’t have one. Three OpenBot agents and a paper rocket at lift-off",
     heading: "A team for the founder who doesn’t have one.",
     intro: "Give research, content, support and code to AI agents that work together.",
     examples: [
@@ -477,7 +478,7 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
     slug: "ai-consultants",
     title: "AI agents for your clients · OpenBot",
     description: "Set up a team of agents around a real client process, with roles, schedules and approval steps.",
-    imageAlt: "AI agents your clients can actually use. Three OpenBot agents on a path of clay blocks",
+    imageAlt: "AI agents your clients can actually use. Three OpenBot agents in an opened delivery box",
     heading: "Build AI agents your clients can actually use.",
     intro: "Set up a team of agents around a real client process, with roles, schedules and approval steps.",
     examples: [
@@ -552,7 +553,8 @@ export const AUDIENCE_PAGES: Record<AudienceSlug, AudiencePageContent> = {
     slug: "claude-chatgpt",
     title: "A team of agents on your AI plan · OpenBot",
     description: "Run agents on your Claude or ChatGPT plan. They share files, hand off tasks and work on a schedule.",
-    imageAlt: "You already pay for the AI. Now give it a team. Three OpenBot agents around a glowing orb",
+    imageAlt:
+      "You already pay for the AI. Now give it a team. Four OpenBot agents on a ring around a glowing glass ball",
     heading: "You already pay for the AI.\nNow give it a team.",
     intro: "Run agents on your Claude or ChatGPT plan. They share files, hand off tasks and work on a schedule.",
     examples: [
