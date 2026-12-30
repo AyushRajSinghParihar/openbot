@@ -614,6 +614,7 @@ export const messages = {
   "error.backend.promptInactive": "Bu istem artık geçerli değil.",
   "error.backend.promptAnswerMismatch": "İstem yanıtlarından biri etkin hiçbir soruyla örtüşmüyor.",
   "error.backend.promptChoiceOnly": "Bu soru yalnızca listelenen seçenekleri kabul eder. Bunlardan biriyle yanıt ver.",
+  "error.backend.promptChoiceCount": "Seçenek sayısı doğru değil. Seçimini değiştir ve yeniden gönder. {detail}",
   "error.backend.approvalInactive": "Bu onay artık geçerli değil.",
   "error.backend.feedbackNeedsPhone":
     "Bu raporu yalnızca OpenBot telefon uygulaması gönderebilir, çünkü telefonun sürümünü ve destek günlüğünü ekler. Bu sohbeti telefonda açın. Bu mesajı orada görürseniz telefon uygulamasını güncelleyin.",

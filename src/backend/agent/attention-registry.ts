@@ -177,6 +177,7 @@ import {
   mcpElicitationQuestions,
   mcpElicitationResult,
   mcpToolCallConsent,
+  miscountedQuestion,
   OWNER_DECISION_PROMPT_NOTE,
   otherSiteLoginNote,
   otherSiteLoginWaitNote,
@@ -1818,6 +1819,11 @@ export class AttentionRegistry {
       const typedTarget = typedText ? this.#lateAnswerTarget(pending.agentId, pending.publicThreadId) : null;
       if (typedOutsideChoices && !typedTarget)
         throw new UnlistedPromptAnswer(sourceText("error.backend.promptChoiceOnly"));
+      const miscounted = typedOutsideChoices
+        ? undefined
+        : miscountedQuestion(pending.params, pending.questions, mcpAnswers ?? answers);
+      if (miscounted)
+        throw new UnlistedPromptAnswer(sourceText("error.backend.promptChoiceCount", { detail: miscounted.question }));
       const uiBlockResponse = pending.uiBlock ? uiBlockAnswer(pending.uiBlock.spec, answers, responder) : null;
       const preview = uiBlockResponse ? edit.preview : undefined;
       this.#routines.markRunningForTurn(getString(pending.params, "turnId"));

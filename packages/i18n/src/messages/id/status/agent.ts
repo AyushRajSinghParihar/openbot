@@ -12,6 +12,10 @@ export const messages = {
   "status.agent.mcpToolApproval": "Gunakan aplikasi {app}: {tool}",
   "status.agent.elicitationMoreOptions":
     "Pilihan lain: {options}. Untuk memilih salah satunya, ketik pilihan itu sebagai jawaban.",
+  "status.agent.choiceLimitExact": "Pilih {count}: {detail}",
+  "status.agent.choiceLimitMost": "Pilih maksimal {count}: {detail}",
+  "status.agent.choiceLimitLeast": "Pilih minimal {count}: {detail}",
+  "status.agent.choiceLimitRange": "Pilih {min} sampai {max}: {detail}",
   "status.agent.mcpConsentAllowOnce": "Izinkan sekali",
   "status.agent.mcpConsentAllowOnceDetail": "Izinkan permintaan {name} ini.",
   "status.agent.mcpConsentAllowAlways": "Selalu izinkan",

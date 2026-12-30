@@ -165,6 +165,47 @@ const APPROVAL_FIELD: DynamicRecord = {
   enumNames: ["Allow once", "Always allow this tool", "Don't allow"],
 };
 
+async function runLimitedForm(client: AgentClient, thread: string, log: string) {
+  const card = nextRequest(client, opensCard);
+  const ended = turnEnd(client, thread);
+  await runCauseEffect(
+    client.request(
+      "turn/start",
+      { threadId: thread, input: [{ type: "text", text: "limited form", text_elements: [] }] },
+      (value) => value,
+    ),
+  );
+  const request = await within(card, "the limited form card");
+  registry.surfacePrompt(client, request);
+  const question = promptQuestions(request.params)[0]?.question;
+  const send = (areas: string[]) =>
+    runCauseEffect(registry.respondToPrompt({ requestId: request.id, answers: { areas } })).then(
+      () => null,
+      (error: unknown) => (error instanceof Error ? error.message : String(error)),
+    );
+  const refusals = [
+    await send(["Web", "Desktop", "Phone"]),
+    await send(["Web"]),
+    await send(["Web", "Watch"]),
+    await send(["Web", "Desktop", "Watch"]),
+  ];
+  await within(ended, "the limited form turn");
+  const entries = await readJsonl<LogEntry>(log);
+  return { question, refusals, outcome: entries.find((entry) => entry.text === "limited form")?.outcome };
+}
+
+const AREAS_FIELD: DynamicRecord = { type: "array", title: "Areas", items: { enum: ["Web", "Desktop", "Phone"] } };
+
+async function answerLimitedForm(name: string, limits: DynamicRecord, areas: string[]) {
+  const result = await answerAppForm(
+    name,
+    { approval_choice: ["Allow once"], areas },
+    { fields: { areas: { ...AREAS_FIELD, ...limits } } },
+  );
+  const question = snapshot.messages.at(-1)?.questionPrompt?.questions.find(({ id }) => id === "areas")?.question;
+  return { ...result, question };
+}
+
 async function answerAppForm(
   name: string,
   answers: Record<string, string[]>,
@@ -358,6 +399,38 @@ try {
     { fields: { note: { type: "string", title: "Note" }, notify: { type: "boolean", title: "Notify guests" } } },
   );
   assert.deepEqual(freeText.content, { approval_choice: "ALLOW_ONCE", note: "any text", notify: false });
+
+  const agentForm = await runLimitedForm(client, thread, log);
+  const agentRefusal = sourceText("error.backend.promptChoiceCount", {
+    detail: "Choose 2: Which areas do you want?",
+  });
+  assert.equal(agentForm.question, "Choose 2: Which areas do you want?");
+  assert.deepEqual(agentForm.refusals, [agentRefusal, agentRefusal, agentRefusal, null]);
+  assert.deepEqual(JSON.parse(agentForm.outcome ?? "null"), {
+    action: "accept",
+    content: { areas: ["Web", "Desktop"], areas_other: "Watch" },
+  });
+
+  const limitCases: Array<[DynamicRecord, string[], string, boolean]> = [
+    [{ minItems: 2, maxItems: 2 }, ["Web"], "Choose 2: Delete Team sync", false],
+    [{ minItems: 2, maxItems: 2 }, ["Web", "Desktop"], "Choose 2: Delete Team sync", true],
+    [{ minItems: 1, maxItems: 2 }, ["Web", "Desktop", "Phone"], "Choose up to 2: Delete Team sync", false],
+    [{ minItems: 2 }, ["Web"], "Choose at least 2: Delete Team sync", false],
+    [{ minItems: 1, maxItems: 2 }, [], "Choose up to 2: Delete Team sync", true],
+    [{ minItems: 4 }, ["Web"], "Delete Team sync", true],
+    [{ minItems: 1, maxItems: 3 }, ["Web", "Desktop", "Phone"], "Delete Team sync", true],
+    [{ minItems: 2, maxItems: 2, description: "Area. ".repeat(400) }, ["Web", "Phone"], "Choose 2: Area.", true],
+  ];
+  for (const [index, [limits, areas, question, accepted]] of limitCases.entries()) {
+    const limited = await answerLimitedForm(`choice limit ${index + 1}`, limits, areas);
+    assert.ok(limited.question?.startsWith(question), `${limited.question} must start with ${question}`);
+    if (accepted) {
+      assert.equal(limited.refusal, null);
+      assert.deepEqual(limited.content, { approval_choice: "ALLOW_ONCE", ...(areas.length ? { areas } : {}) });
+    } else {
+      assert.equal(limited.refusal, sourceText("error.backend.promptChoiceCount", { detail: question }));
+    }
+  }
 
   report.passed = true;
 } catch (error) {

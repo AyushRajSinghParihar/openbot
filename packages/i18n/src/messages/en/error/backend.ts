@@ -641,6 +641,8 @@ export const messages = defineMessages("error.backend", {
   "error.backend.promptInactive": "This prompt is no longer active.",
   "error.backend.promptAnswerMismatch": "A prompt answer does not match an active question.",
   "error.backend.promptChoiceOnly": "This question accepts only its listed choices. Answer with one of them.",
+  "error.backend.promptChoiceCount":
+    "The number of choices is not correct. Change your choices and send again. {detail}",
   "error.backend.uiBlockAnswerInvalid": "This answer does not fit the agent's block.",
   "error.backend.uiBlockActionNotAllowed": "Only the server owner or an admin can choose this action.",
   "error.backend.approvalInactive": "This approval is no longer active.",

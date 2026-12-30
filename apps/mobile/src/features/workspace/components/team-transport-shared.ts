@@ -12,7 +12,7 @@ import { PHONE_FEEDBACK_ROUTES } from "@openbot/contracts/team-protocol/phone-fe
 import { isQueueEditRoute, QueueEditRejectedError } from "@openbot/contracts/team-protocol/queue-edit-v1";
 import type { TeamProtocolV2Json } from "@openbot/contracts/team-protocol/v2";
 import type { MobileTextKey } from "@openbot/i18n/mobile";
-import { sourceText } from "@openbot/i18n/source";
+import { sourceText, sourceTextValues } from "@openbot/i18n/source";
 import { type RemoteTeamBootstrap, type RemoteTeamDirectoryClient, runTeamEffect } from "@openbot/team-client";
 import type {
   RemoteDownloadProgress,
@@ -315,6 +315,15 @@ function refusesMemberAction(path: string, status: number | undefined, message: 
   );
 }
 
+function refusesChoiceCount(path: string, status: number | undefined, message: unknown): message is string {
+  return (
+    status === 400 &&
+    path === TEAM_API_ROUTES.respond.prompt &&
+    isString(message) &&
+    sourceTextValues(message, "error.backend.promptChoiceCount") !== null
+  );
+}
+
 function hostRefusal(result: RemoteTeamCommandResult): { status: number | undefined; message: unknown } {
   if (result.ok)
     return { status: result.status, message: isDynamicRecord(result.body) ? result.body.error : undefined };
@@ -378,6 +387,8 @@ export function settleTeamRequest<T>(
   if (inactive) throw new InactiveRequestError(currentText().t(inactive));
   if (refusesMemberAction(path, refusal.status, refusal.message))
     throw new RefusedActionError(currentText().t("error.backend.uiBlockActionNotAllowed"));
+  if (refusesChoiceCount(path, refusal.status, refusal.message))
+    throw new RefusedActionError(currentText().sourceText(refusal.message));
   if (!result.ok)
     throw referencedError(
       liveVoiceHostFailure(path, result.reference) ?? result.error ?? sourceText("error.remote.serverRequestFailed"),

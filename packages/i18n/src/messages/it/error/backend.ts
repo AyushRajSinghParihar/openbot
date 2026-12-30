@@ -642,6 +642,8 @@ export const messages = {
   "error.backend.promptInactive": "Il prompt non è più attivo.",
   "error.backend.promptAnswerMismatch": "La risposta a un prompt non corrisponde a una domanda attiva.",
   "error.backend.promptChoiceOnly": "Questa domanda accetta solo le opzioni elencate. Rispondi con una di queste.",
+  "error.backend.promptChoiceCount":
+    "Il numero di opzioni non è corretto. Cambia la selezione e inviala di nuovo. {detail}",
   "error.backend.approvalInactive": "L’approvazione non è più attiva.",
   "error.backend.feedbackNeedsPhone":
     "Solo l'app OpenBot del telefono può inviare questa segnalazione, perché aggiunge la versione e il log di assistenza del telefono. Apri questa chat sul telefono. Se vedi questo messaggio lì, aggiorna l'app del telefono.",

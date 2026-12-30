@@ -115,6 +115,37 @@ function isElicitationMultiSelect(property: DynamicRecord): boolean {
   return property.type === "array" && (elicitationChoices(property)?.length ?? 0) > 0;
 }
 
+interface ChoiceLimit {
+  minimum: number;
+  maximum: number;
+}
+
+function choiceLimit(property: unknown): ChoiceLimit | null {
+  if (!isRecord(property) || property.type !== "array") return null;
+  const available = elicitationChoices(property)?.length ?? 0;
+  const { minItems, maxItems } = property;
+  const minimum = typeof minItems === "number" && Number.isInteger(minItems) ? Math.max(1, minItems) : 1;
+  const limited = typeof maxItems === "number" && Number.isInteger(maxItems) && maxItems < available;
+  const maximum = limited ? maxItems : Number.POSITIVE_INFINITY;
+  if (minimum > Math.min(maximum, available)) return null;
+  return minimum === 1 && !limited ? null : { minimum, maximum };
+}
+
+function choiceLimitText({ minimum, maximum }: ChoiceLimit, question: string): string {
+  const detail = question.includes("\n") ? `\n\n${question}` : question;
+  if (minimum === maximum) return sourceText("status.agent.choiceLimitExact", { count: minimum, detail });
+  if (minimum === 1) return sourceText("status.agent.choiceLimitMost", { count: maximum, detail });
+  if (maximum === Number.POSITIVE_INFINITY)
+    return sourceText("status.agent.choiceLimitLeast", { count: minimum, detail });
+  return sourceText("status.agent.choiceLimitRange", { min: String(minimum), max: String(maximum), detail });
+}
+
+function withChoiceLimit(question: AgentPromptQuestion, property: unknown): AgentPromptQuestion {
+  const limit = choiceLimit(property);
+  if (!limit) return question;
+  return { ...question, question: choiceLimitText(limit, question.question).slice(0, INPUT_LIMITS.promptQuestion) };
+}
+
 export function isElicitationChoiceAnswer(property: DynamicRecord, answer: string): boolean {
   if (property.type === "boolean") return answer === "Yes" || answer === "No";
   return elicitationChoices(property)?.some(({ text }) => isElicitationOptionAnswer(text, answer)) ?? false;
@@ -280,7 +311,8 @@ export function acpElicitationQuestions(
   const questions = inQuestionNumberOrder(
     fields
       .filter(({ id }) => !freeText.has(id))
-      .map((question) => (questionInTitle ? titleAsQuestion(question, properties[question.id]) : question)),
+      .map((question) => (questionInTitle ? titleAsQuestion(question, properties[question.id]) : question))
+      .map((question) => withChoiceLimit(question, properties[question.id])),
   );
   const typedTextFields = new Map(
     [...freeText]
@@ -408,7 +440,9 @@ export function mcpElicitationQuestions(params: unknown, stillRefused = false): 
   const questions =
     Object.keys(properties).length === 0
       ? [elicitationConsentQuestion(params, serverName)].filter((question) => question !== null)
-      : elicitationFieldQuestions(params, serverName ?? "This plugin");
+      : elicitationFieldQuestions(params, serverName ?? "This plugin").map((question) =>
+          withChoiceLimit(question, properties[question.id]),
+        );
   return validPromptQuestions(questions) ? questions : null;
 }
 
@@ -783,6 +817,29 @@ export function mcpAnswersWithinChoices(
     if (Object.hasOwn(answers, question.id)) matched[question.id] = labels;
   }
   return matched;
+}
+
+export function miscountedQuestion(
+  params: unknown,
+  questions: readonly AgentPromptQuestion[],
+  answers: Record<string, string[]>,
+): AgentPromptQuestion | undefined {
+  const properties = getRecord(getRecord(params, "requestedSchema"), "properties");
+  if (!properties) return undefined;
+  const typedTextFields =
+    getString(params, "sourceMethod") === "session/elicitation"
+      ? acpElicitationQuestions(params, false).typedTextFields
+      : null;
+  return questions.find(({ id }) => {
+    const property = properties[id];
+    const limit = choiceLimit(property);
+    if (!limit || !isRecord(property)) return false;
+    const values = answerValues(answers, id);
+    const count = typedTextFields?.has(id)
+      ? values.filter((value) => isElicitationChoiceAnswer(property, value)).length
+      : values.length;
+    return count > 0 && (count < limit.minimum || count > limit.maximum);
+  });
 }
 
 export function skippedLateAnswerText(questions: AgentPromptQuestion[], answers: Record<string, string[]>): string {

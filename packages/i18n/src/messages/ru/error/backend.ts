@@ -625,6 +625,8 @@ export const messages = {
   "error.backend.promptAnswerMismatch": "Ответ на запрос не соответствует активному вопросу.",
   "error.backend.promptChoiceOnly":
     "На этот вопрос можно ответить только одним из предложенных вариантов. Выберите один из них.",
+  "error.backend.promptChoiceCount":
+    "Выбрано неверное количество вариантов. Измените выбор и отправьте ещё раз. {detail}",
   "error.backend.uiBlockAnswerInvalid": "Этот ответ не подходит для блока агента.",
   "error.backend.uiBlockActionNotAllowed": "Выбрать это действие может только владелец или администратор сервера.",
   "error.backend.approvalInactive": "Это разрешение больше не активно.",

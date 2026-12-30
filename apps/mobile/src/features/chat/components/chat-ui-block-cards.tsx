@@ -17,6 +17,7 @@ import {
   uiConfirmAnswersWithPreview,
   uiConfirmPreviewEditable,
 } from "@openbot/contracts/ui-blocks";
+import { statesChoiceLimit } from "@openbot/i18n/source";
 import { localizeHostCard } from "@openbot/i18n/source-languages";
 import { router } from "expo-router";
 import { Button, Typography } from "heroui-native";
@@ -89,12 +90,14 @@ export function QuestionText({
   header?: string;
   remoteContent: boolean;
 }) {
+  const { sourceText } = useText();
   const secondaryColor = useCSSVariable("--openbot-text-secondary");
-  if (question.trim().includes("\n"))
-    return <ConfirmPreview markdown={question} title={header} remoteContent={remoteContent} looseTables />;
+  const shown = statesChoiceLimit(question) ? sourceText(question) : question;
+  if (shown.trim().includes("\n"))
+    return <ConfirmPreview markdown={shown} title={header} remoteContent={remoteContent} looseTables />;
   return (
     <ChatMarkdown
-      body={question}
+      body={shown}
       color={variant === "secondary" ? String(secondaryColor) : undefined}
       compact={variant === "secondary"}
       fontWeight={variant === "title" ? "500" : undefined}

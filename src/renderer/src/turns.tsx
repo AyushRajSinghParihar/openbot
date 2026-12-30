@@ -48,6 +48,7 @@ import { isQuietSteerRefusal } from "./quiet-steer-refusal";
 import { createScopeGuard } from "./scope-lifetime";
 import { createSimpleContext } from "./simple-context";
 import { turnsPort } from "./turns-port";
+import { useUiErrors } from "./ui-errors";
 
 type PromptEvent = Extract<AgentEvent, { type: "prompt" }>;
 type RoutineSnapshot = { routines: RoutineFields[]; current: boolean };
@@ -58,6 +59,7 @@ const Turns = createSimpleContext({
     const { activeServerId, activeServer } = useServers();
     const { dynamicIslandCoordinator } = useDynamicIsland();
     const { activeAgent, activeAgentId, agentList, agentListSettled, agentStatus, appendUiError } = useAgents();
+    const { clearUiErrors } = useUiErrors();
     const scopeIsCurrent = createScopeGuard();
     const connection = createMemo(() => ({ serverId: activeServerId(), phase: agentStatus().phase }), {
       equals: (a, b) => a.phase === b.phase && a.serverId === b.serverId,
@@ -410,6 +412,7 @@ const Turns = createSimpleContext({
           decision: "answered",
           result: "succeeded",
         });
+        clearUiErrors(currentText().t("app.errorStatus.answer"), agentConversationKey(serverId, agentId));
         return true;
       } catch (error) {
         forgetLateAnswer();

@@ -86,6 +86,24 @@ function toolPermission(sessionId: string, toolCallId: string) {
   };
 }
 
+const AREAS_FORM = {
+  mode: "form",
+  message: "Which areas do you want?",
+  requestedSchema: {
+    type: "object",
+    properties: {
+      areas: {
+        type: "array",
+        title: "Areas",
+        minItems: 2,
+        maxItems: 2,
+        items: { type: "string", enum: ["Web", "Desktop", "Phone"] },
+      },
+      areas_other: { type: "string", title: "Other" },
+    },
+  },
+};
+
 serveFakeAcpAgent({
   initialize: (request, peer) =>
     peer.reply(request, {
@@ -104,6 +122,12 @@ serveFakeAcpAgent({
     checks += 1;
     const toolCallId = `question-check-${checks}`;
     const requestId = `question-${checks}`;
+    if (mode === "limited form") {
+      const reply = await peer.ask("elicitation/create", { ...AREAS_FORM, sessionId, toolCallId }, requestId);
+      logEntry({ event: "outcome", text: mode, outcome: JSON.stringify(reply) });
+      peer.reply(request, { stopReason: "end_turn" });
+      return;
+    }
     const answer = peer.ask("session/request_permission", requestFor(mode, sessionId, toolCallId), requestId);
     logEntry({ event: "asked", text: mode, sessionId });
     if (mode === "provider cancel") {

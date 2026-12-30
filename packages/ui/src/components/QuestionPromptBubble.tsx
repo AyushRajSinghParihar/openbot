@@ -6,6 +6,7 @@ import {
   MCP_ELICITATION_DECISION_QUESTION_ID,
 } from "@openbot/contracts/ipc";
 import { localeDirection } from "@openbot/i18n";
+import { statesChoiceLimit } from "@openbot/i18n/source";
 import {
   Bubble,
   BubbleContent,
@@ -175,7 +176,8 @@ export function QuestionPromptBubble(props: QuestionPromptBubbleProps) {
     }
     return undefined;
   };
-  const questionLabel = (text: string) => (props.plainText ? text : markdownPlainText(text));
+  const shownQuestion = (text: string) => (statesChoiceLimit(text) ? sourceText(text) : text);
+  const questionLabel = (text: string) => (props.plainText ? text : markdownPlainText(shownQuestion(text)));
   const isBlockQuestion = (text: string) => !props.plainText && text.trim().includes("\n");
   const allowsText = (question: AgentPromptQuestion) => !hasOptions(question) || props.allowCustomAnswer !== false;
   const answerLimit = () => Math.min(props.answerLimit ?? INPUT_LIMITS.promptAnswerText, INPUT_LIMITS.promptAnswerText);
@@ -545,7 +547,8 @@ export function QuestionPromptBubble(props: QuestionPromptBubbleProps) {
   }
 
   const detail = (question: AgentPromptQuestion) =>
-    question.detail ?? (question.multiSelect ? t("prompt.question.chooseAll") : undefined);
+    question.detail ??
+    (question.multiSelect && !statesChoiceLimit(question.question) ? t("prompt.question.chooseAll") : undefined);
 
   function givenAnswer(question: AgentPromptQuestion): string {
     const values = answerOf(question);
@@ -559,9 +562,9 @@ export function QuestionPromptBubble(props: QuestionPromptBubbleProps) {
   function QuestionText(textProps: { question: string }) {
     return (
       <bdi dir={markdownDirection(textProps.question) ?? "auto"}>
-        <Show when={!props.plainText} fallback={textProps.question}>
+        <Show when={!props.plainText} fallback={shownQuestion(textProps.question)}>
           <MarkdownInlineText
-            body={textProps.question}
+            body={shownQuestion(textProps.question)}
             agents={[]}
             onSelectAgent={() => {}}
             onOpenLink={props.onOpenLink}
@@ -613,7 +616,7 @@ export function QuestionPromptBubble(props: QuestionPromptBubbleProps) {
           <div class="ui-block-heading">
             <Show
               when={!isBlockQuestion(question().question)}
-              fallback={<QuestionBody question={question().question} onOpenLink={props.onOpenLink} />}
+              fallback={<QuestionBody question={shownQuestion(question().question)} onOpenLink={props.onOpenLink} />}
             >
               <Questionnaire.Title class="ui-block-title question-prompt-title">
                 <QuestionText question={question().question} />
@@ -837,7 +840,7 @@ export function QuestionPromptBubble(props: QuestionPromptBubbleProps) {
           <div class="ui-block-heading">
             <Show
               when={!isBlockQuestion(question().question)}
-              fallback={<QuestionBody question={question().question} onOpenLink={props.onOpenLink} />}
+              fallback={<QuestionBody question={shownQuestion(question().question)} onOpenLink={props.onOpenLink} />}
             >
               <h2 id={titleId} class="ui-block-title question-prompt-title">
                 <QuestionText question={question().question} />

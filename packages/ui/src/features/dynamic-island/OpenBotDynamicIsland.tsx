@@ -22,6 +22,7 @@ import {
 } from "@openbot/contracts/ipc";
 import { markdownPlainText } from "@openbot/contracts/markdown-preview-text";
 import type { AppTextKey, AppTranslate } from "@openbot/i18n";
+import { statesChoiceLimit } from "@openbot/i18n/source";
 import {
   ArrowUp,
   Badge,
@@ -1355,7 +1356,11 @@ function QuestionContent(props: {
       ? `${props.serverId}:${props.item.agent.id}:${String(props.item.requestId)}:${question.id}`
       : undefined;
   };
-  const questionText = () => currentQuestion()?.question ?? props.item.detail ?? props.item.title;
+  const limitsChoices = () => statesChoiceLimit(currentQuestion()?.question ?? "");
+  const questionText = () => {
+    const text = currentQuestion()?.question ?? props.item.detail ?? props.item.title;
+    return limitsChoices() ? sourceText(text) : text;
+  };
   const hasRoomForLongQuestion = () => {
     const question = currentQuestion();
     const optionRows = directAnswerAvailable() ? (question?.options?.length ?? 0) : 0;
@@ -1572,7 +1577,7 @@ function QuestionContent(props: {
         <Show when={!props.actionError && props.remainingCount > 0}>
           <small class="dynamic-island-surface-more">{t("island.moreRequests", { count: props.remainingCount })}</small>
         </Show>
-        <Show when={!props.actionError && props.remainingCount === 0 && choosingSeveral()}>
+        <Show when={!props.actionError && props.remainingCount === 0 && choosingSeveral() && !limitsChoices()}>
           <small class="dynamic-island-surface-more">{t("prompt.question.chooseAll")}</small>
         </Show>
         <Button size="sm" variant="ghost" onClick={props.onClose}>
